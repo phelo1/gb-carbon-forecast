@@ -1,0 +1,13 @@
+[project]
+name = "gbcarbon"
+version = "0.1.0"
+description = "24h-ahead GB grid carbon-intensity forecast and clean/cheap load-shifting recommender, built as a multi-agent pipeline."
+requires-python = ">=3.11"
+dependencies = []  # collectors are stdlib-only on purpose; modelling deps arrive in Phase 2
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+model = ["pandas>=2.2", "lightgbm>=4.3", "scikit-learn>=1.5"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
