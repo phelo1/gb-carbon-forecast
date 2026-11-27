@@ -1,0 +1,81 @@
+# GB Carbon Forecast
+
+Forecast Great Britain's grid carbon intensity (gCO2/kWh) 24 hours ahead, and tell people **when to run heavy loads** (EV charging, heat pumps, batch compute) so they use the cleanest and cheapest electricity.
+
+Built as a **multi-agent pipeline**, and scored honestly against the grid operator's own published forecast.
+
+## Why GB
+
+Britain publishes the best free, keyless grid data in Europe: half-hourly generation by fuel, day-ahead wind and demand forecasts, market prices, and (crucially) **NESO's own carbon-intensity forecast**, which gives us a real baseline to beat instead of a strawman.
+
+## Architecture
+
+```
+                 ┌────────────────────────── Orchestrator ──────────────────────────┐
+                 │  schedules runs, routes failures, writes a run report            │
+                 └──────┬──────────────┬──────────────┬──────────────┬──────────────┘
+                        │              │              │              │
+        Collector agents (one per source, isolated failures)        │
+   ┌────────────────┐ ┌────────────┐ ┌───────────────┐ ┌───────────────┐
+   │ Carbon Int. API│ │ Elexon BMRS│ │ NESO Portal   │ │ Open-Meteo    │
+   │ target+baseline│ │ mix, wind, │ │ embedded wind │ │ wind, solar,  │
+   │                │ │ demand, £  │ │ /solar, demand│ │ temperature   │
+   └───────┬────────┘ └─────┬──────┘ └──────┬────────┘ └──────┬────────┘
+           └───────────────┬┴───────────────┴─────────────────┘
+                           ▼
+                  Feature builder (half-hourly UTC grid)
+                           ▼
+                 Forecaster agent ──► Backtest / Eval agent ◄── NESO forecast snapshots
+                           ▼                     │ (MAE, RMSE, window-regret)
+                 Recommender agent ◄─────────────┘
+                 "Charge 01:30–05:30 UTC: ~98 gCO2/kWh, ~£71/MWh"
+```
+
+Each agent has one job, a typed input/output contract, and its own tests. Design choices are recorded in [`docs/decisions`](docs/decisions).
+
+## Data sources (all free, no API key)
+
+| Source | Endpoint | Used for |
+|---|---|---|
+| NESO Carbon Intensity API | `api.carbonintensity.org.uk` | Target (actual gCO2/kWh), NESO forecast baseline, generation mix |
+| Elexon Insights | `data.elexon.co.uk/bmrs/api/v1` | Generation by fuel (FUELHH), day-ahead wind (WINDFOR), demand (NDF/TSDF), market index price (MID) |
+| NESO Data Portal | `api.neso.energy` (CKAN) | Embedded wind/solar forecasts, historic demand |
+| Open-Meteo | `api.open-meteo.com`, `archive-api.open-meteo.com` | Wind at 100 m, solar radiation, temperature, cloud at 5 grid-relevant points |
+
+## Status
+
+| Phase | State |
+|---|---|
+| 0. Collectors + docs | ✅ working (stdlib-only, tested against live APIs) |
+| 1. NESO forecast snapshotting + feature table | ⏳ next |
+| 2. Forecaster v1 (gradient boosting on weather + forecasts) | ⏳ |
+| 3. Backtest agent vs NESO (fair 24h-ahead comparison) | 🟡 v0 baseline scorer exists |
+| 4. Recommender + CLI/web output | 🟡 v0 window picker exists |
+| 5. Orchestrator + scheduled runs (GitHub Actions) | ⏳ |
+
+First baseline read (30 days to 26 Nov 2026, 1,105 half-hours): NESO's near-time forecast MAE 7.1 gCO2/kWh, 24h persistence 35.4, 7-day seasonal naive 71.7. See [`docs/eval-plan.md`](docs/eval-plan.md) for why the 7.1 is **not** the bar a 24h-ahead model should be judged against.
+
+## Quick start
+
+```bash
+python scripts/collect.py --days 30   # pulls every source into data/raw/
+python scripts/baseline_eval.py       # scores NESO + naive baselines
+python -m pytest                      # unit tests
+```
+
+Python 3.11+. Collectors use only the standard library.
+
+## Repo layout
+
+```
+src/gbcarbon/collectors/   one module per data source
+src/gbcarbon/agents/       backtest, recommender (forecaster, orchestrator next)
+scripts/                   runnable entry points
+docs/decisions/            architecture decision records
+docs/eval-plan.md          how we score, and what counts as winning
+tests/                     unit tests
+```
+
+## License
+
+MIT
