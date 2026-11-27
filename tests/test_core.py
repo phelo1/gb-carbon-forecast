@@ -72,3 +72,23 @@ def test_fair_baseline_buckets_by_horizon():
              {"ts_utc": ts.isoformat(), "horizon_h": "2", "ci_forecast": "101"}]
     out = fair_neso_baseline(snaps, {ts: 100.0})
     assert out["12-24h"]["mae"] == 10.0 and out["0-6h"]["mae"] == 1.0 and out["24-48h"] is None
+
+
+def test_forecaster_learns_wind_signal():
+    import pytest
+    pd = pytest.importorskip("pandas")
+    pytest.importorskip("lightgbm")
+    import numpy as np
+    from gbcarbon.agents.forecaster import Forecaster, prepare
+    rng = np.random.default_rng(0)
+    n = 4000
+    wind = rng.uniform(2000, 20000, n)
+    df = pd.DataFrame({"horizon_h": rng.uniform(0.5, 24, n), "hour": rng.integers(0, 24, n),
+                       "dow": rng.integers(0, 7, n), "ci_last_obs": rng.uniform(80, 220, n),
+                       "ci_lag_24h": 150.0, "ci_lag_168h": 150.0, "wind_fc_mw": wind,
+                       "demand_fc_mw": 30000.0})
+    df["y_ci"] = 260 - wind / 100 + rng.normal(0, 3, n)
+    df = prepare(df)
+    f = Forecaster(n_estimators=200).fit(df.iloc[:3000])
+    err = np.abs(f.predict(df.iloc[3000:]) - df["y_ci"].iloc[3000:]).mean()
+    assert err < 15

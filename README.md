@@ -48,12 +48,24 @@ Each agent has one job, a typed input/output contract, and its own tests. Design
 |---|---|
 | 0. Collectors + docs | ✅ working (stdlib-only, tested against live APIs) |
 | 1. NESO forecast snapshotting + point-in-time feature table | ✅ hourly snapshots via GitHub Actions; 30-day as-of table built |
-| 2. Forecaster v1 (gradient boosting on weather + forecasts) | ⏳ next |
-| 3. Backtest agent vs NESO (fair 24h-ahead comparison) | 🟡 v0 baseline scorer exists |
+| 2. Forecaster v1 (LightGBM on point-in-time forecasts + lags) | ✅ 44% better than persistence |
+| 3. Rolling-origin backtest agent | ✅ 63 test days; NESO head-to-head once ~60 days of snapshots exist |
 | 4. Recommender + CLI/web output | 🟡 v0 window picker exists |
 | 5. Orchestrator + scheduled runs (GitHub Actions) | ⏳ |
 
-First baseline read (30 days to 26 Nov 2026, 1,105 half-hours): NESO's near-time forecast MAE 7.1 gCO2/kWh, 24h persistence 35.4, 7-day seasonal naive 71.7. See [`docs/eval-plan.md`](docs/eval-plan.md) for why the 7.1 is **not** the bar a 24h-ahead model should be judged against.
+## Results so far
+
+Backtest (rolling origin, 63 test days to 27 Nov 2026, 71,808 scored half-hours, point-in-time features only):
+
+| Model | MAE 0-6h | MAE 12-24h | 4h-window regret |
+|---|---|---|---|
+| **Forecaster v1 (LightGBM)** | **18.5** | **23.0** | **7.4** |
+| Persistence 24h | 38.7 | 38.7 | 19.7 |
+| Last observation | 21.8 | 41.6 | 35.7 |
+
+For a 4-hour EV charge, following the model lands you within 7.4 gCO2/kWh of the cleanest possible block on average, versus 19.7 with yesterday's pattern. Full report: [`reports/`](reports).
+
+Reference point (30 days to 26 Nov 2026, 1,105 half-hours): NESO's near-time forecast MAE 7.1 gCO2/kWh, 24h persistence 35.4, 7-day seasonal naive 71.7. See [`docs/eval-plan.md`](docs/eval-plan.md) for why the 7.1 is **not** the bar a 24h-ahead model should be judged against.
 
 ## Quick start
 
@@ -62,6 +74,7 @@ python scripts/collect.py --days 30   # pulls every source into data/raw/
 python scripts/baseline_eval.py       # scores NESO + naive baselines
 python scripts/build_features.py --days 30  # point-in-time training table
 python scripts/snapshot_neso.py       # save NESO's live 48h forecast (runs hourly in CI)
+pip install pandas lightgbm && python scripts/backtest.py   # rolling-origin backtest -> reports/
 python -m pytest                      # unit tests
 ```
 
@@ -72,7 +85,8 @@ Python 3.11+. Collectors use only the standard library.
 ```
 src/gbcarbon/collectors/   one module per data source
 src/gbcarbon/features.py   point-in-time (as-of) feature builder
-src/gbcarbon/agents/       backtest, recommender (forecaster, orchestrator next)
+src/gbcarbon/agents/       forecaster, backtest, recommender (orchestrator next)
+reports/                   dated backtest reports
 data/snapshots/            our own archive of NESO forecast vintages (committed hourly)
 scripts/                   runnable entry points
 docs/decisions/            architecture decision records
