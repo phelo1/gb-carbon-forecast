@@ -1,0 +1,35 @@
+name: Snapshot NESO forecast
+
+# NESO does not archive its forecast vintages. This saves the live 48h forecast every hour so the
+# backtest can compare against what NESO actually predicted 24h ahead (ADR-0002).
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Snapshot
+        run: python scripts/snapshot_neso.py
+      - name: Commit
+        run: |
+          git config user.name "snapshot-bot"
+          git config user.email "snapshot-bot@users.noreply.github.com"
+          git add data/snapshots
+          git diff --cached --quiet && exit 0
+          git commit -m "snapshot: NESO fw48h $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done

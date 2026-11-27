@@ -36,3 +36,39 @@ def test_score_history_uses_common_timestamps():
              "ci_actual": str(100 + (i % 2))} for i in range(48 * 9)]
     s = score_history(rows)
     assert s["neso_forecast"]["n"] == s["persistence_24h"]["n"] == s["seasonal_naive_7d"]["n"] > 0
+
+
+def test_vintages_never_leak_future_revisions():
+    from datetime import datetime, timezone
+    from gbcarbon.features import Vintages
+    U = timezone.utc
+    ts = datetime(2026, 11, 2, 12, tzinfo=U)
+    v = Vintages([
+        {"ts_utc": ts.isoformat(), "published_utc": datetime(2026, 11, 1, 9, tzinfo=U).isoformat(), "value": 100},
+        {"ts_utc": ts.isoformat(), "published_utc": datetime(2026, 11, 2, 9, tzinfo=U).isoformat(), "value": 200},
+    ])
+    assert v.as_of(ts, datetime(2026, 11, 1, 8, tzinfo=U)) is None
+    assert v.as_of(ts, datetime(2026, 11, 1, 12, tzinfo=U)) == 100
+    assert v.as_of(ts, datetime(2026, 11, 2, 10, tzinfo=U)) == 200
+    assert v.as_of(ts.replace(minute=30), datetime(2026, 11, 2, 10, tzinfo=U)) == 200  # hourly -> half-hour
+
+
+def test_asof_table_lags_respect_issue_time():
+    from datetime import datetime, timedelta, timezone
+    from gbcarbon.features import build_asof_table
+    T = datetime(2026, 11, 10, tzinfo=timezone.utc)
+    actuals = {T + timedelta(minutes=30 * i): float(i) for i in range(-48 * 8, 49)}
+    rows = build_asof_table(actuals, [T], horizon_h=24)
+    assert len(rows) == 48 and rows[-1]["horizon_h"] == 24.0
+    assert all(datetime.fromisoformat(r["ts_utc"]) - timedelta(hours=24) <= T for r in rows if r["ci_lag_24h"] is not None)
+    assert rows[0]["ci_last_obs"] == actuals[T]
+
+
+def test_fair_baseline_buckets_by_horizon():
+    from datetime import datetime, timezone
+    from gbcarbon.agents.backtest import fair_neso_baseline
+    ts = datetime(2026, 11, 2, 12, tzinfo=timezone.utc)
+    snaps = [{"ts_utc": ts.isoformat(), "horizon_h": "20", "ci_forecast": "110"},
+             {"ts_utc": ts.isoformat(), "horizon_h": "2", "ci_forecast": "101"}]
+    out = fair_neso_baseline(snaps, {ts: 100.0})
+    assert out["12-24h"]["mae"] == 10.0 and out["0-6h"]["mae"] == 1.0 and out["24-48h"] is None

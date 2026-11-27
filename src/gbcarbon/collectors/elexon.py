@@ -61,3 +61,25 @@ class ElexonCollector:
                 ts = parse_ts(r["startTime"]).isoformat()
                 rows[ts] = {"ts_utc": ts, "price_gbp_mwh": r["price"], "price_volume_mwh": r["volume"]}
         return [rows[k] for k in sorted(rows)]
+
+
+# Elexon keeps every published version of its forecasts, so we can rebuild "what was known at
+# issue time T" for any past T. Field holding the value differs per dataset.
+VINTAGE_FIELDS = {"WINDFOR": "generation", "NDF": "demand", "TSDF": "demand"}
+
+
+def forecast_vintages(dataset: str, start: datetime, end: datetime) -> list[dict]:
+    """Every published version of a forecast dataset with publishTime in [start, end)."""
+    field = VINTAGE_FIELDS[dataset]
+    out: list[dict] = []
+    for a, b in chunks(start, end, timedelta(days=1)):
+        payload = get_json(f"{BASE}/datasets/{dataset}", {
+            "publishDateTimeFrom": iso_z(a), "publishDateTimeTo": iso_z(b), "format": "json"})
+        for r in payload.get("data", []):
+            if dataset in ("NDF", "TSDF") and r.get("boundary") not in (None, "N"):
+                continue
+            out.append({"published_utc": parse_ts(r["publishTime"]).isoformat(),
+                        "ts_utc": parse_ts(r["startTime"]).isoformat(),
+                        "value": r[field]})
+    out.sort(key=lambda r: (r["ts_utc"], r["published_utc"]))
+    return out

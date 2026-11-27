@@ -47,8 +47,8 @@ Each agent has one job, a typed input/output contract, and its own tests. Design
 | Phase | State |
 |---|---|
 | 0. Collectors + docs | ✅ working (stdlib-only, tested against live APIs) |
-| 1. NESO forecast snapshotting + feature table | ⏳ next |
-| 2. Forecaster v1 (gradient boosting on weather + forecasts) | ⏳ |
+| 1. NESO forecast snapshotting + point-in-time feature table | ✅ hourly snapshots via GitHub Actions; 30-day as-of table built |
+| 2. Forecaster v1 (gradient boosting on weather + forecasts) | ⏳ next |
 | 3. Backtest agent vs NESO (fair 24h-ahead comparison) | 🟡 v0 baseline scorer exists |
 | 4. Recommender + CLI/web output | 🟡 v0 window picker exists |
 | 5. Orchestrator + scheduled runs (GitHub Actions) | ⏳ |
@@ -60,6 +60,8 @@ First baseline read (30 days to 26 Nov 2026, 1,105 half-hours): NESO's near-time
 ```bash
 python scripts/collect.py --days 30   # pulls every source into data/raw/
 python scripts/baseline_eval.py       # scores NESO + naive baselines
+python scripts/build_features.py --days 30  # point-in-time training table
+python scripts/snapshot_neso.py       # save NESO's live 48h forecast (runs hourly in CI)
 python -m pytest                      # unit tests
 ```
 
@@ -69,7 +71,9 @@ Python 3.11+. Collectors use only the standard library.
 
 ```
 src/gbcarbon/collectors/   one module per data source
+src/gbcarbon/features.py   point-in-time (as-of) feature builder
 src/gbcarbon/agents/       backtest, recommender (forecaster, orchestrator next)
+data/snapshots/            our own archive of NESO forecast vintages (committed hourly)
 scripts/                   runnable entry points
 docs/decisions/            architecture decision records
 docs/eval-plan.md          how we score, and what counts as winning
