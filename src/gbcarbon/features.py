@@ -41,7 +41,7 @@ class Vintages:
 
 def build_asof_table(actuals: dict[datetime, float], issues: list[datetime],
                      wind: Vintages | None = None, demand: Vintages | None = None,
-                     horizon_h: int = 24) -> list[dict]:
+                     horizon_h: int = 24, require_target: bool = True) -> list[dict]:
     rows: list[dict] = []
     steps = horizon_h * 2
     for T in issues:
@@ -49,7 +49,7 @@ def build_asof_table(actuals: dict[datetime, float], issues: list[datetime],
         for k in range(1, steps + 1):
             ts = T + k * HALF
             y = actuals.get(ts)
-            if y is None:
+            if y is None and require_target:
                 continue
             lag24 = actuals.get(ts - timedelta(hours=24)) if ts - timedelta(hours=24) <= T else None
             lag168 = actuals.get(ts - timedelta(days=7))

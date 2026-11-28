@@ -92,3 +92,12 @@ def test_forecaster_learns_wind_signal():
     f = Forecaster(n_estimators=200).fit(df.iloc[:3000])
     err = np.abs(f.predict(df.iloc[3000:]) - df["y_ci"].iloc[3000:]).mean()
     assert err < 15
+
+
+def test_asof_table_can_emit_prediction_rows():
+    from datetime import datetime, timedelta, timezone
+    from gbcarbon.features import build_asof_table
+    T = datetime(2026, 11, 10, tzinfo=timezone.utc)
+    actuals = {T - timedelta(minutes=30 * i): 100.0 for i in range(48 * 8)}
+    rows = build_asof_table(actuals, [T], horizon_h=24, require_target=False)
+    assert len(rows) == 48 and all(r["y_ci"] is None for r in rows)

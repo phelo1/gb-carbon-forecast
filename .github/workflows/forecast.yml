@@ -1,0 +1,37 @@
+name: Publish forecast
+
+# Retrain on the last 45 days and publish the next 24h forecast + load windows to forecast/.
+# 16:30 UTC runs after Octopus publishes tomorrow's Agile prices (around 16:00 UK time).
+on:
+  schedule:
+    - cron: "30 16 * * *"
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: forecast
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas lightgbm
+      - name: Forecast
+        run: python scripts/forecast_now.py --region C
+      - name: Commit
+        run: |
+          git config user.name "forecast-bot"
+          git config user.email "forecast-bot@users.noreply.github.com"
+          git add forecast
+          git diff --cached --quiet && exit 0
+          git commit -m "forecast: $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done

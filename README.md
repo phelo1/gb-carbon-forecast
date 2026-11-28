@@ -40,6 +40,7 @@ Each agent has one job, a typed input/output contract, and its own tests. Design
 | NESO Carbon Intensity API | `api.carbonintensity.org.uk` | Target (actual gCO2/kWh), NESO forecast baseline, generation mix |
 | Elexon Insights | `data.elexon.co.uk/bmrs/api/v1` | Generation by fuel (FUELHH), day-ahead wind (WINDFOR), demand (NDF/TSDF), market index price (MID) |
 | NESO Data Portal | `api.neso.energy` (CKAN) | Embedded wind/solar forecasts, historic demand |
+| Octopus Energy | `api.octopus.energy` | Agile half-hourly retail prices by region (the "cheapest" signal) |
 | Open-Meteo | `api.open-meteo.com`, `archive-api.open-meteo.com` | Wind at 100 m, solar radiation, temperature, cloud at 5 grid-relevant points |
 
 ## Status
@@ -50,8 +51,16 @@ Each agent has one job, a typed input/output contract, and its own tests. Design
 | 1. NESO forecast snapshotting + point-in-time feature table | ✅ hourly snapshots via GitHub Actions; 30-day as-of table built |
 | 2. Forecaster v1 (LightGBM on point-in-time forecasts + lags) | ✅ 44% better than persistence |
 | 3. Rolling-origin backtest agent | ✅ 63 test days; NESO head-to-head once ~60 days of snapshots exist |
-| 4. Recommender + CLI/web output | 🟡 v0 window picker exists |
-| 5. Orchestrator + scheduled runs (GitHub Actions) | ⏳ |
+| 4. Live recommender with Octopus Agile prices | ✅ [`forecast/latest.md`](forecast/latest.md) |
+| 5. Scheduled runs (GitHub Actions) | ✅ NESO snapshots hourly; forecast published 04:30 and 16:30 UTC |
+
+## Today's forecast
+
+Retrained and republished twice a day: **[forecast/latest.md](forecast/latest.md)** (machine-readable: [`forecast/latest.json`](forecast/latest.json)). It gives the cleanest 2h, 4h and 8h windows for the next 24 hours, plus a clean-and-cheap window priced on Octopus Agile.
+
+```bash
+python scripts/forecast_now.py --region C --loads 2,4,8   # any DNO region A-P
+```
 
 ## Results so far
 
