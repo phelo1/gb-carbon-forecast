@@ -83,7 +83,7 @@ python scripts/collect.py --days 30   # pulls every source into data/raw/
 python scripts/baseline_eval.py       # scores NESO + naive baselines
 python scripts/build_features.py --days 30  # point-in-time training table
 python scripts/snapshot_neso.py       # save NESO's live 48h forecast (runs hourly in CI)
-pip install pandas lightgbm && python scripts/backtest.py   # rolling-origin backtest -> reports/
+pip install pandas lightgbm scikit-learn && python scripts/backtest.py   # rolling-origin backtest -> reports/
 python -m pytest                      # unit tests
 ```
 

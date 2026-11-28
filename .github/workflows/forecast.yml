@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pandas lightgbm
+      - run: pip install pandas lightgbm scikit-learn
       - name: Forecast
         run: python scripts/forecast_now.py --region C
       - name: Commit
