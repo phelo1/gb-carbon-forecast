@@ -10,6 +10,10 @@ Britain publishes the best free, keyless grid data in Europe: half-hourly genera
 
 ## Architecture
 
+![Architecture: orchestrator, five collector agents, feature builder, forecaster, eval agent, recommender](docs/img/architecture.png)
+
+<details><summary>Text version</summary>
+
 ```
                  ┌────────────────────────── Orchestrator ──────────────────────────┐
                  │  schedules runs, routes failures, writes a run report            │
@@ -30,6 +34,8 @@ Britain publishes the best free, keyless grid data in Europe: half-hourly genera
                  Recommender agent ◄─────────────┘
                  "Charge 01:30–05:30 UTC: ~98 gCO2/kWh, ~£71/MWh"
 ```
+
+</details>
 
 Each agent has one job, a typed input/output contract, and its own tests. Design choices are recorded in [`docs/decisions`](docs/decisions).
 
@@ -53,6 +59,7 @@ Each agent has one job, a typed input/output contract, and its own tests. Design
 | 3. Rolling-origin backtest agent | ✅ 63 test days; NESO head-to-head once ~60 days of snapshots exist |
 | 4. Live recommender with Octopus Agile prices | ✅ [`forecast/latest.md`](forecast/latest.md) |
 | 5. Scheduled runs (GitHub Actions) | ✅ NESO snapshots hourly; forecast published 04:30 and 16:30 UTC |
+| 6. Uncertainty bands (conformal P10-P90) | ✅ 75% coverage on an 80% target, vs 51% for raw quantiles ([ADR-0004](docs/decisions/0004-uncertainty-bands.md)) |
 
 ## Today's forecast
 
@@ -74,6 +81,10 @@ Backtest (rolling origin, 63 test days to 27 Nov 2026, 71,808 scored half-hours,
 
 For a 4-hour EV charge, following the model lands you within 7.4 gCO2/kWh of the cleanest possible block on average, versus 19.7 with yesterday's pattern. Full report: [`reports/`](reports).
 
+### How sure is it?
+
+Every half-hour in the live forecast carries an 80% band. Raw LightGBM quantile bands looked tidy but contained the actual only **51%** of the time; conformal calibration on the latest week brings that to **75%** with the best interval score of the three variants. It still drifts in unusual weather weeks, and that gap is written up rather than hidden: [`reports/uncertainty-2026-11-28.md`](reports/uncertainty-2026-11-28.md), [ADR-0004](docs/decisions/0004-uncertainty-bands.md).
+
 Reference point (30 days to 26 Nov 2026, 1,105 half-hours): NESO's near-time forecast MAE 7.1 gCO2/kWh, 24h persistence 35.4, 7-day seasonal naive 71.7. See [`docs/eval-plan.md`](docs/eval-plan.md) for why the 7.1 is **not** the bar a 24h-ahead model should be judged against.
 
 ## Quick start
@@ -84,6 +95,7 @@ python scripts/baseline_eval.py       # scores NESO + naive baselines
 python scripts/build_features.py --days 30  # point-in-time training table
 python scripts/snapshot_neso.py       # save NESO's live 48h forecast (runs hourly in CI)
 pip install pandas lightgbm scikit-learn && python scripts/backtest.py   # rolling-origin backtest -> reports/
+python scripts/backtest_uncertainty.py  # coverage of the 80% bands -> reports/
 python -m pytest                      # unit tests
 ```
 

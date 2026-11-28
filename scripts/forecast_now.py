@@ -17,7 +17,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from gbcarbon.agents.forecaster import Forecaster, prepare  # noqa: E402
+from gbcarbon.agents.forecaster import Forecaster, QuantileBands, prepare  # noqa: E402
 from gbcarbon.agents.recommender import best_window  # noqa: E402
 from gbcarbon.collectors import (CarbonIntensityCollector, OctopusAgileCollector,  # noqa: E402
                                  forecast_vintages)
@@ -53,6 +53,14 @@ def main() -> int:
     live = prepare(pd.DataFrame(build_asof_table(actuals, [T_obs], wind, demand, require_target=False)))
     live = live[pd.to_datetime(live["ts_utc"]) > pd.Timestamp(T)]
     live["ci_pred"] = Forecaster().fit(train).predict(live).round(1)
+    try:  # 80% band; optional, so a failure here never blocks the point forecast
+        train["ts_utc"], train["issued_utc"] = pd.to_datetime(train["ts_utc"]), pd.to_datetime(train["issued_utc"])
+        lo, hi = QuantileBands(calib_days=7).fit(train).predict(live)
+        live["ci_p10"], live["ci_p90"] = lo.round(1), hi.round(1)
+        log["bands"] = "ok"
+    except Exception as e:
+        live["ci_p10"] = live["ci_p90"] = None
+        log["bands"] = f"failed: {str(e)[:120]}"
 
     neso = {r["ts_utc"]: r["ci_forecast"] for r in ci.forecast_48h(T)}
     live["ci_neso"] = live["ts_utc"].map(neso)
@@ -76,9 +84,9 @@ def main() -> int:
         }
 
     out = {"issued_utc": T.isoformat(), "region": f"{a.region} ({REGIONS[a.region]})",
-           "model": "Forecaster v1 (LightGBM, residual on last observation)",
+           "model": "Forecaster v1 (LightGBM, residual on last observation) + 80% conformal band",
            "recommendations": recs, "run": log,
-           "forecast": live[["ts_utc", "horizon_h", "ci_pred", "ci_neso", "price_p_kwh"]].to_dict("records")}
+           "forecast": live[["ts_utc", "horizon_h", "ci_pred", "ci_p10", "ci_p90", "ci_neso", "price_p_kwh"]].to_dict("records")}
     d = ROOT / "forecast"
     d.mkdir(exist_ok=True)
     (d / "latest.json").write_text(json.dumps(out, indent=1, default=str))
@@ -102,11 +110,15 @@ def render_md(o: dict) -> str:
         end = lambda w: uk((pd.Timestamp(w["end_slot_utc"]) + pd.Timedelta(minutes=30)).isoformat())  # noqa: E731
         bc = f"{uk(b['start_utc'])} to {end(b)} | {b['avg_ci']} | {b['avg_price']}" if b else "no prices yet | | "
         lines.append(f"| {k} | {uk(c['start_utc'])} to {end(c)} | {c['avg_ci']} | {bc} |")
-    lines += ["", "## Next 24 hours", "", "| UK time | Our forecast | NESO forecast | Agile p/kWh |", "|---|---|---|---|"]
+    lines += ["", "## Next 24 hours", "",
+              "80% band: the actual should fall inside it about 4 times in 5 (backtest coverage 75%, see reports/).", "",
+              "| UK time | Our forecast | 80% band | NESO forecast | Agile p/kWh |", "|---|---|---|---|---|"]
     for r in o["forecast"]:
         p = "" if r["price_p_kwh"] is None or pd.isna(r["price_p_kwh"]) else r["price_p_kwh"]
         n = "" if r["ci_neso"] is None or pd.isna(r["ci_neso"]) else int(r["ci_neso"])
-        lines.append(f"| {uk(r['ts_utc'])} | {r['ci_pred']} | {n} | {p} |")
+        lo, hi = r.get("ci_p10"), r.get("ci_p90")
+        band = "" if lo is None or pd.isna(lo) else f"{lo:.0f} to {hi:.0f}"
+        lines.append(f"| {uk(r['ts_utc'])} | {r['ci_pred']} | {band} | {n} | {p} |")
     return "\n".join(lines) + "\n"
 
 

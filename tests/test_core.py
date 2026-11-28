@@ -101,3 +101,24 @@ def test_asof_table_can_emit_prediction_rows():
     actuals = {T - timedelta(minutes=30 * i): 100.0 for i in range(48 * 8)}
     rows = build_asof_table(actuals, [T], horizon_h=24, require_target=False)
     assert len(rows) == 48 and all(r["y_ci"] is None for r in rows)
+
+
+def test_quantile_bands_cover_and_do_not_cross():
+    import numpy as np
+    import pandas as pd
+    from gbcarbon.agents.forecaster import FEATURES, QuantileBands
+
+    rng = np.random.default_rng(0)
+    n = 24 * 40
+    issued = pd.date_range("2026-10-01", periods=n, freq="h", tz="UTC")
+    df = pd.DataFrame({"issued_utc": issued, "ts_utc": issued + pd.Timedelta(hours=3), "horizon_h": 3.0})
+    for f in FEATURES:
+        if f not in df:
+            df[f] = rng.normal(size=n)
+    df["ci_last_obs"] = 150.0
+    df["y_ci"] = 150 + rng.normal(scale=20, size=n)
+    train, test = df.iloc[: n - 240], df.iloc[n - 240:]
+    lo, hi = QuantileBands(n_estimators=50).fit(train).predict(test)
+    assert (lo <= hi).all() and (lo >= 0).all()
+    cov = np.mean((test.y_ci >= lo) & (test.y_ci <= hi))
+    assert 0.65 < cov < 0.95
