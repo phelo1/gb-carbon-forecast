@@ -13,8 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from gbcarbon.collectors import CarbonIntensityCollector, forecast_vintages  # noqa: E402
-from gbcarbon.features import Vintages, build_asof_table  # noqa: E402
+from gbcarbon.collectors import CarbonIntensityCollector, OpenMeteoCollector, forecast_vintages  # noqa: E402
+from gbcarbon.features import Vintages, WeatherAsOf, build_asof_table  # noqa: E402
 from gbcarbon.store import read_rows, write_rows  # noqa: E402
 
 
@@ -31,12 +31,14 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=30)
     ap.add_argument("--refresh", action="store_true")
+    ap.add_argument("--no-weather", action="store_true", help="skip Open-Meteo Previous Runs features (ADR-0005)")
     a = ap.parse_args()
     now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
     start = now - timedelta(days=a.days)
     if a.refresh:
         for n in ("windfor_vintages", "ndf_vintages"):
             (ROOT / "data/raw/elexon" / f"{n}.csv").unlink(missing_ok=True)
+        (ROOT / "data/raw/open_meteo/previous_runs.csv").unlink(missing_ok=True)
 
     hist = CarbonIntensityCollector().history(start - timedelta(days=8), now)
     actuals = {datetime.fromisoformat(r["ts_utc"]): float(r["ci_actual"])
@@ -47,7 +49,11 @@ def main() -> int:
     demand = Vintages(cached("elexon", "ndf_vintages",
                              lambda: forecast_vintages("NDF", start - timedelta(days=2), now)))
     issues = [start + timedelta(hours=h) for h in range(a.days * 24)]
-    rows = build_asof_table(actuals, issues, wind, demand, horizon_h=24)
+    wx = None
+    if not a.no_weather:
+        wx = WeatherAsOf(cached("open_meteo", "previous_runs",
+                                lambda: OpenMeteoCollector().previous_runs((start - timedelta(days=2)).date(), now.date())))
+    rows = build_asof_table(actuals, issues, wind, demand, horizon_h=24, weather=wx)
 
     out = ROOT / "data" / "processed" / "features.csv"
     out.parent.mkdir(parents=True, exist_ok=True)

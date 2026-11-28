@@ -2,7 +2,7 @@
 
 Forecast Great Britain's grid carbon intensity (gCO2/kWh) 24 hours ahead, and tell people **when to run heavy loads** (EV charging, heat pumps, batch compute) so they use the cleanest and cheapest electricity.
 
-Built as a **multi-agent pipeline**, and scored honestly against the grid operator's own published forecast.
+Built as a **pipeline of single-purpose agents** (collectors, feature builder, forecaster, eval, recommender), and scored honestly against the grid operator's own published forecast. Two-minute overview: [`docs/demo.md`](docs/demo.md).
 
 ## Why GB
 
@@ -10,20 +10,20 @@ Britain publishes the best free, keyless grid data in Europe: half-hourly genera
 
 ## Architecture
 
-![Architecture: orchestrator, five collector agents, feature builder, forecaster, eval agent, recommender](docs/img/architecture.png)
+![Architecture: run script and scheduler, collectors, feature builder, forecaster, eval agent, recommender](docs/img/architecture.png)
 
 <details><summary>Text version</summary>
 
 ```
-                 ┌────────────────────────── Orchestrator ──────────────────────────┐
-                 │  schedules runs, routes failures, writes a run report            │
+                 ┌──────── Run script (forecast_now.py) + GitHub Actions ────────────┐
+                 │  Actions schedule; script runs steps in order, degrades on errors │
                  └──────┬──────────────┬──────────────┬──────────────┬──────────────┘
                         │              │              │              │
         Collector agents (one per source, isolated failures)        │
    ┌────────────────┐ ┌────────────┐ ┌───────────────┐ ┌───────────────┐
    │ Carbon Int. API│ │ Elexon BMRS│ │ NESO Portal   │ │ Open-Meteo    │
-   │ target+baseline│ │ mix, wind, │ │ embedded wind │ │ wind, solar,  │
-   │                │ │ demand, £  │ │ /solar, demand│ │ temperature   │
+   │ target+baseline│ │ mix, wind, │ │ (collected,   │ │ wind, solar,  │
+   │                │ │ demand, £  │ │ not a feature)│ │ temperature   │
    └───────┬────────┘ └─────┬──────┘ └──────┬────────┘ └──────┬────────┘
            └───────────────┬┴───────────────┴─────────────────┘
                            ▼
@@ -37,7 +37,7 @@ Britain publishes the best free, keyless grid data in Europe: half-hourly genera
 
 </details>
 
-Each agent has one job, a typed input/output contract, and its own tests. Design choices are recorded in [`docs/decisions`](docs/decisions).
+Each agent is a Python module with one job and a plain input/output contract. There is no separate orchestrator process: `scripts/forecast_now.py` is a sequential run script that calls the sources in a fixed order and lets optional ones (weather, prices, bands) fail without killing the run, recording what happened in `run` inside `forecast/latest.json`; GitHub Actions does the scheduling. Design choices are recorded in [`docs/decisions`](docs/decisions).
 
 ## Data sources (all free, no API key)
 
@@ -47,7 +47,7 @@ Each agent has one job, a typed input/output contract, and its own tests. Design
 | Elexon Insights | `data.elexon.co.uk/bmrs/api/v1` | Generation by fuel (FUELHH), day-ahead wind (WINDFOR), demand (NDF/TSDF), market index price (MID) |
 | NESO Data Portal | `api.neso.energy` (CKAN) | Embedded wind/solar forecasts, historic demand |
 | Octopus Energy | `api.octopus.energy` | Agile half-hourly retail prices by region (the "cheapest" signal) |
-| Open-Meteo | `api.open-meteo.com`, `archive-api.open-meteo.com` | Wind at 100 m, solar radiation, temperature, cloud at 5 grid-relevant points |
+| Open-Meteo | `api.open-meteo.com` (live), `previous-runs-api.open-meteo.com` (training) | Forecast wind at 100 m, solar radiation and temperature at 5 grid-relevant points ([ADR-0005](docs/decisions/0005-weather-forecast-features.md)) |
 
 ## Status
 
@@ -60,6 +60,8 @@ Each agent has one job, a typed input/output contract, and its own tests. Design
 | 4. Live recommender with Octopus Agile prices | ✅ [`forecast/latest.md`](forecast/latest.md) |
 | 5. Scheduled runs (GitHub Actions) | ✅ NESO snapshots hourly; forecast published 04:30 and 16:30 UTC |
 | 6. Uncertainty bands (conformal P10-P90) | ✅ 75% coverage on an 80% target, vs 51% for raw quantiles ([ADR-0004](docs/decisions/0004-uncertainty-bands.md)) |
+| 7. Weather forecast features + ablation | ✅ point-in-time Open-Meteo forecasts cut MAE 6.9% and 4h regret 26% ([ADR-0005](docs/decisions/0005-weather-forecast-features.md)) |
+| CI regression gate | ✅ fixed backtest slice in `tests/`; fails if MAE regresses more than 5% |
 
 ## Today's forecast
 
@@ -73,13 +75,16 @@ python scripts/forecast_now.py --region C --loads 2,4,8   # any DNO region A-P
 
 Backtest (rolling origin, 63 test days to 27 Nov 2026, 71,808 scored half-hours, point-in-time features only):
 
-| Model | MAE 0-6h | MAE 12-24h | 4h-window regret |
-|---|---|---|---|
-| **Forecaster v1 (LightGBM)** | **18.5** | **23.0** | **7.4** |
-| Persistence 24h | 38.7 | 38.7 | 19.7 |
-| Last observation | 21.8 | 41.6 | 35.7 |
+| Model | MAE 0-6h | MAE 12-24h | MAE all | 4h-window regret |
+|---|---|---|---|---|
+| **Forecaster + weather forecasts (live model)** | **17.8** | **21.3** | **20.0** | **5.5** |
+| Forecaster v1, no weather | 18.5 | 23.0 | 21.5 | 7.4 |
+| Persistence 24h | 38.7 | 38.7 | 38.7 | 19.7 |
+| Last observation | 21.8 | 41.6 | 35.3 | 35.7 |
 
-For a 4-hour EV charge, following the model lands you within 7.4 gCO2/kWh of the cleanest possible block on average, versus 19.7 with yesterday's pattern. Full report: [`reports/`](reports).
+For a 4-hour EV charge, following the model lands you within 5.5 gCO2/kWh of the cleanest possible block on average, versus 19.7 with yesterday's pattern. That is 48% skill over persistence on MAE.
+
+The weather rows only use forecasts that existed at issue time (Open-Meteo Previous Runs, day-1/day-2 lead). Perfect-hindsight weather (ERA5) and short-lead archived forecasts were run as labelled ablations and did **not** beat the honest version: [`reports/weather-ablation-2026-11-28.md`](reports/weather-ablation-2026-11-28.md). Full reports: [`reports/`](reports).
 
 ### How sure is it?
 
@@ -96,7 +101,8 @@ python scripts/build_features.py --days 30  # point-in-time training table
 python scripts/snapshot_neso.py       # save NESO's live 48h forecast (runs hourly in CI)
 pip install pandas lightgbm scikit-learn && python scripts/backtest.py   # rolling-origin backtest -> reports/
 python scripts/backtest_uncertainty.py  # coverage of the 80% bands -> reports/
-python -m pytest                      # unit tests
+python scripts/weather_ablation.py    # with/without weather ablation -> reports/ (resumable: --budget 90)
+python -m pytest                      # unit tests + CI regression gate (fixed backtest slice)
 ```
 
 Python 3.11+. Collectors use only the standard library.
@@ -106,13 +112,13 @@ Python 3.11+. Collectors use only the standard library.
 ```
 src/gbcarbon/collectors/   one module per data source
 src/gbcarbon/features.py   point-in-time (as-of) feature builder
-src/gbcarbon/agents/       forecaster, backtest, recommender (orchestrator next)
+src/gbcarbon/agents/       forecaster, rolling backtest + CI gate scoring, recommender
 reports/                   dated backtest reports
 data/snapshots/            our own archive of NESO forecast vintages (committed hourly)
 scripts/                   runnable entry points
 docs/decisions/            architecture decision records
 docs/eval-plan.md          how we score, and what counts as winning
-tests/                     unit tests
+tests/                     unit tests + regression gate (tests/fixtures: fixed slice + baseline)
 ```
 
 ## License

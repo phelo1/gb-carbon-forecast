@@ -10,6 +10,12 @@ import pandas as pd
 FEATURES = ["horizon_h", "hour", "dow", "ci_last_obs", "ci_lag_24h", "ci_lag_168h",
             "wind_fc_mw", "demand_fc_mw", "wind_share_fc", "hour_sin", "hour_cos"]
 
+# Open-Meteo forecast features (ADR-0005); point-in-time via features.WeatherAsOf.
+WEATHER_FEATURES = ["wx_london_demand_shortwave_radiation", "wx_london_demand_temperature_2m",
+                    "wx_midlands_demand_temperature_2m", "wx_north_sea_offshore_wind_speed_100m",
+                    "wx_scotland_onshore_wind_speed_100m", "wx_south_solar_shortwave_radiation",
+                    "wx_wind_mean", "wx_temp_mean"]
+
 PARAMS = dict(objective="l1", n_estimators=400, learning_rate=0.04, num_leaves=31,
               min_child_samples=40, subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
               reg_lambda=1.0, verbose=-1)
@@ -25,17 +31,18 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
 
 
 class Forecaster:
-    def __init__(self, **overrides):
+    def __init__(self, features: list[str] | None = None, **overrides):
         from lightgbm import LGBMRegressor
+        self.features = list(features or FEATURES)
         self.model = LGBMRegressor(**{**PARAMS, **overrides})
 
     def fit(self, df: pd.DataFrame) -> "Forecaster":
         df = df.dropna(subset=["ci_last_obs", "y_ci"])
-        self.model.fit(df[FEATURES], df["y_ci"] - df["ci_last_obs"])
+        self.model.fit(df[self.features], df["y_ci"] - df["ci_last_obs"])
         return self
 
     def predict(self, df: pd.DataFrame):
-        return df["ci_last_obs"].to_numpy() + self.model.predict(df[FEATURES])
+        return df["ci_last_obs"].to_numpy() + self.model.predict(df[self.features])
 
 
 class QuantileBands:
@@ -51,7 +58,8 @@ class QuantileBands:
     BUCKETS = ((0, 6), (6, 12), (12, 48))
 
     def __init__(self, lo: float = 0.1, hi: float = 0.9, calib_days: int = 7, conformal: bool = True,
-                 n_estimators: int = 250):
+                 n_estimators: int = 250, features: list[str] | None = None):
+        self.features = list(features or FEATURES)
         self.lo, self.hi, self.calib_days, self.conformal = lo, hi, calib_days, conformal
         self.n_estimators = n_estimators
         self.widen: dict[tuple[float, float], float] = {}
@@ -63,7 +71,7 @@ class QuantileBands:
 
     def _raw(self, df: pd.DataFrame):
         base = df["ci_last_obs"].to_numpy()
-        return base + self.m_lo.predict(df[FEATURES]), base + self.m_hi.predict(df[FEATURES])
+        return base + self.m_lo.predict(df[self.features]), base + self.m_hi.predict(df[self.features])
 
     def _bucket(self, h):
         import numpy as np
@@ -81,8 +89,8 @@ class QuantileBands:
         else:
             fit_df, cal = df, df.iloc[:0]
         r = fit_df["y_ci"] - fit_df["ci_last_obs"]
-        self.m_lo = self._model(self.lo).fit(fit_df[FEATURES], r)
-        self.m_hi = self._model(self.hi).fit(fit_df[FEATURES], r)
+        self.m_lo = self._model(self.lo).fit(fit_df[self.features], r)
+        self.m_hi = self._model(self.hi).fit(fit_df[self.features], r)
         self.widen = {}
         if len(cal):
             lo, hi = self._raw(cal)

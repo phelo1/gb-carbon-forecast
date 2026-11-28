@@ -30,18 +30,19 @@ def arrow(a, b, label="", rad=0.0, style="-|>", ls="-"):
         ax.text((a[0] + b[0]) / 2 + 0.08, (a[1] + b[1]) / 2, label, fontsize=7.8, color="#4b5763", va="center")
 
 
-box(0.4, 7.15, 12.2, 0.75, "Orchestrator  (scripts/forecast_now.py + GitHub Actions)",
-    "schedules runs  ·  calls one collector agent per source  ·  isolates failures  ·  writes a run report", C["orch"], "white")
+box(0.4, 7.15, 12.2, 0.75, "Run script + scheduler  (scripts/forecast_now.py + GitHub Actions)",
+    "Actions schedule runs  ·  script calls each source in a fixed order  ·  optional sources degrade, never crash  ·  run log in latest.json", C["orch"], "white")
 srcs = [("Carbon Intensity", "target + NESO forecast"), ("Elexon BMRS", "wind & demand fc vintages"),
-        ("NESO Data Portal", "embedded wind/solar"), ("Octopus Agile", "half-hourly £ by region"),
-        ("Open-Meteo", "weather (features next)")]
+        ("NESO Data Portal", "collected, not yet a feature"), ("Octopus Agile", "half-hourly £ by region"),
+        ("Open-Meteo", "wind/solar/temp forecasts")]
 xs = [0.4, 2.9, 5.4, 7.9, 10.4]
-for x, (t, s) in zip(xs, srcs):
-    box(x, 5.55, 2.2, 0.95, t, s, C["src"])
-    arrow((x + 1.1, 7.15), (x + 1.1, 6.5))
+for i, (x, (t, s)) in enumerate(zip(xs, srcs)):
+    box(x, 5.55, 2.2, 0.95, t, s, C["ext"] if i == 2 else C["src"])
+    if i != 2:  # the live run does not call the NESO portal yet
+        arrow((x + 1.1, 7.15), (x + 1.1, 6.5))
 
 fb = box(1.6, 3.95, 5.0, 0.95, "Feature builder", "as-of table: only data published before issue time", C["agent"])
-for x in xs[:3]:
+for x in xs[:2] + xs[4:]:
     arrow((x + 1.1, 5.55), (4.1, 4.9), rad=0.0)
 fc = box(1.6, 2.35, 5.0, 0.95, "Forecaster agent", "LightGBM residual + P10-P90 conformal bands", C["agent"])
 arrow((4.1, 3.95), (4.1, 3.3))

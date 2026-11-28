@@ -39,8 +39,25 @@ Comparing a 24 h-ahead model against it would be unfair to us and meaningless to
   No feature may use data published after the issue time (Elexon `publishTime` is kept for this).
 - Minimum 60 days of out-of-sample issues before any claim; report per-month and by weather
   regime (high-wind vs low-wind days), since wind drives most of GB's variation.
-- The backtest agent writes `reports/backtest-<date>.md` with tables and plots, and fails CI if the
-  model regresses against its last committed score.
+- The backtest agent writes `reports/backtest-<date>.md` with tables and plots.
+
+## CI regression gate (implemented 2026-11-28)
+
+The full backtest takes minutes and needs data that is not in git, so CI runs a small fixed one:
+
+- **Slice:** `tests/fixtures/gate_slice.csv.gz`, 24 days of the point-in-time feature table
+  (issues 2026-10-28 to 2026-11-20, at 00/06/12/18 UTC, 4,608 rows, weather included).
+- **Protocol:** rolling origin over the last 4 days of the slice, production feature set.
+- **Baseline:** `tests/fixtures/gate_baseline.json` (MAE 12.28 gCO2/kWh with weather, 13.69 without,
+  persistence 32.27 on the same rows).
+- **Fails if:** MAE exceeds the baseline by more than **5%** (limit 12.90). The model uses LightGBM's
+  fixed default seed, so the gate is deterministic for a given library version; with other seeds the
+  slice scores 11.3 to 12.3, all inside the limit. Removing the lag and forecast features pushes MAE
+  to 22, so real regressions are caught;
+  the model stops beating 24h persistence by 25%; or weather features stop beating no-weather
+  (which would reopen ADR-0005).
+- **Moving the baseline** is deliberate: `python scripts/make_gate_slice.py --baseline-only` in the
+  same commit as the change that justifies it.
 
 ## Definition of done for v1
 

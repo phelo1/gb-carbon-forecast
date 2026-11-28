@@ -122,3 +122,24 @@ def test_quantile_bands_cover_and_do_not_cross():
     assert (lo <= hi).all() and (lo >= 0).all()
     cov = np.mean((test.y_ci >= lo) & (test.y_ci <= hi))
     assert 0.65 < cov < 0.95
+
+
+def test_weather_asof_uses_lead_that_was_published_by_issue_time():
+    from datetime import datetime, timedelta, timezone
+    from gbcarbon.features import D1_MAX_HORIZON_H, WeatherAsOf
+    ts = datetime(2026, 11, 10, 12, tzinfo=timezone.utc)
+    row = {"ts_utc": ts.isoformat(), "north_sea_offshore_wind_speed_100m_d1": "40",
+           "north_sea_offshore_wind_speed_100m_d2": "30"}
+    wx = WeatherAsOf([row])
+    assert wx.point_in_time
+    near = wx.as_of(ts + timedelta(minutes=30), ts - timedelta(hours=6))          # 6.5h ahead -> day1
+    far = wx.as_of(ts, ts - timedelta(hours=D1_MAX_HORIZON_H + 1))                # 19h ahead -> day2
+    assert near["wx_north_sea_offshore_wind_speed_100m"] == 40.0
+    assert far["wx_north_sea_offshore_wind_speed_100m"] == 30.0
+    assert far["wx_wind_mean"] is None  # missing point -> no fabricated aggregate
+
+
+def test_weather_asof_plain_rows_are_flagged_not_point_in_time():
+    from gbcarbon.features import WeatherAsOf
+    wx = WeatherAsOf([{"ts_utc": "2026-11-10T12:00:00+00:00", "north_sea_offshore_wind_speed_100m": "40"}])
+    assert not wx.point_in_time

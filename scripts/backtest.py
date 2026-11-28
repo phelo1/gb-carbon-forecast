@@ -10,26 +10,12 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from gbcarbon.agents.forecaster import FEATURES, Forecaster, prepare  # noqa: E402
-
-BUCKETS = [(0, 6), (6, 12), (12, 24)]
-
-
-def window_regret(g: pd.DataFrame, col: str, n: int = 8) -> float | None:
-    """Avg actual CI of the n-slot window chosen by `col`, minus the best achievable window."""
-    g = g.sort_values("ts_utc")
-    if len(g) < n:
-        return None
-    y = g["y_ci"].to_numpy()
-    p = g[col].to_numpy()
-    roll = lambda a: np.convolve(a, np.ones(n), "valid") / n  # noqa: E731
-    return float(roll(y)[np.argmin(roll(p))] - roll(y).min())
-
+from gbcarbon.agents.forecaster import FEATURES, WEATHER_FEATURES, Forecaster, prepare  # noqa: E402
+from gbcarbon.agents.rolling import BUCKETS, window_regret  # noqa: E402,F401
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -37,13 +23,14 @@ def main() -> int:
     a = ap.parse_args()
     df = prepare(pd.read_csv(ROOT / "data/processed/features.csv", parse_dates=["issued_utc", "ts_utc"]))
     df = df.dropna(subset=["ci_last_obs"])
+    feats = FEATURES + (WEATHER_FEATURES if set(WEATHER_FEATURES) <= set(df.columns) else [])  # ADR-0005
     df["day"] = df["issued_utc"].dt.floor("D")
     days = sorted(df["day"].unique())
     preds = []
     for d in days[a.min_train_days:]:
         train = df[df["ts_utc"] <= d]          # targets fully observed before the test day starts
         test = df[df["day"] == d].copy()
-        test["pred_model"] = Forecaster().fit(train).predict(test)
+        test["pred_model"] = Forecaster(feats).fit(train).predict(test)
         preds.append(test)
     res = pd.concat(preds)
     res["pred_persist24"] = res["ci_lag_24h"].fillna(res["ci_last_obs"])
@@ -77,9 +64,9 @@ def main() -> int:
     for name, col in models.items():
         r = res.groupby("issued_utc").apply(lambda g: window_regret(g, col), include_groups=False).dropna()
         lines.append(f"| {name} | {r.mean():.1f} | {(r < 1e-9).mean():.0%} |")
-    imp = Forecaster().fit(df).model.feature_importances_
+    imp = Forecaster(feats).fit(df).model.feature_importances_
     lines += ["", "## Feature importance (split count, model trained on all data)", ""]
-    lines += [f"- {f}: {i}" for f, i in sorted(zip(FEATURES, imp), key=lambda x: -x[1])]
+    lines += [f"- {f}: {i}" for f, i in sorted(zip(feats, imp), key=lambda x: -x[1])]
     lines += ["", "## Not yet compared", "",
               "NESO's own 24h-ahead forecast: its vintages are only archived from 2026-11-27 by our hourly",
               "snapshot Action. The head-to-head is added once ~60 days accumulate (docs/eval-plan.md)."]

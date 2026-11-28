@@ -1,9 +1,16 @@
 """Live run: train on recent history, forecast the next 24h, recommend load windows.
 
     python scripts/forecast_now.py --region C --loads 2,4,8
-Writes forecast/latest.json and forecast/latest.md. This is the orchestrator for a live run:
-each collector is called in turn, a failing optional source (prices) degrades the output
-rather than killing it, and the run report records what happened.
+Writes forecast/latest.json and forecast/latest.md.
+
+This is a sequential run script, not a general orchestrator: it calls each collector in a fixed
+order, retrains, predicts and writes the files. Optional sources (weather, prices, bands) are
+wrapped so a failure degrades the output and is recorded in the run log instead of killing the
+run. Scheduling is done by GitHub Actions (.github/workflows/forecast.yml).
+
+Weather (ADR-0005): training rows use Open-Meteo Previous Runs forecasts (point-in-time); the live
+issue uses the Open-Meteo forecast API, falling back to Previous Runs if it is rate limited, and
+to the no-weather v1 model if both fail.
 """
 from __future__ import annotations
 
@@ -17,12 +24,13 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from gbcarbon.agents.forecaster import Forecaster, QuantileBands, prepare  # noqa: E402
+from gbcarbon.agents.forecaster import (FEATURES, WEATHER_FEATURES, Forecaster,  # noqa: E402
+                                        QuantileBands, prepare)
 from gbcarbon.agents.recommender import best_window  # noqa: E402
 from gbcarbon.collectors import (CarbonIntensityCollector, OctopusAgileCollector,  # noqa: E402
-                                 forecast_vintages)
+                                 OpenMeteoCollector, forecast_vintages)
 from gbcarbon.collectors.octopus import REGIONS  # noqa: E402
-from gbcarbon.features import Vintages, build_asof_table  # noqa: E402
+from gbcarbon.features import Vintages, WeatherAsOf, build_asof_table  # noqa: E402
 
 UK = "Europe/London"
 
@@ -47,15 +55,21 @@ def main() -> int:
     log["sources"]["elexon_windfor"], log["sources"]["elexon_ndf"] = len(wind_rows), len(ndf_rows)
     wind, demand = Vintages(wind_rows), Vintages(ndf_rows)
 
+    wx_train, wx_live = weather(start, T, log)
+    feats = FEATURES + (WEATHER_FEATURES if wx_train and wx_live else [])
+    if not (wx_train and wx_live):
+        wx_train = wx_live = None
+
     issues = [start + timedelta(hours=h) for h in range(a.train_days * 24)]
-    train = prepare(pd.DataFrame(build_asof_table(actuals, issues, wind, demand)))
+    train = prepare(pd.DataFrame(build_asof_table(actuals, issues, wind, demand, weather=wx_train)))
     T_obs = max(t for t in actuals if t <= T)  # actuals lag a little; issue from the last observed slot
-    live = prepare(pd.DataFrame(build_asof_table(actuals, [T_obs], wind, demand, require_target=False)))
+    live = prepare(pd.DataFrame(build_asof_table(actuals, [T_obs], wind, demand, require_target=False,
+                                                 weather=wx_live)))
     live = live[pd.to_datetime(live["ts_utc"]) > pd.Timestamp(T)]
-    live["ci_pred"] = Forecaster().fit(train).predict(live).round(1)
+    live["ci_pred"] = Forecaster(feats).fit(train).predict(live).round(1)
     try:  # 80% band; optional, so a failure here never blocks the point forecast
         train["ts_utc"], train["issued_utc"] = pd.to_datetime(train["ts_utc"]), pd.to_datetime(train["issued_utc"])
-        lo, hi = QuantileBands(calib_days=7).fit(train).predict(live)
+        lo, hi = QuantileBands(calib_days=7, features=feats).fit(train).predict(live)
         live["ci_p10"], live["ci_p90"] = lo.round(1), hi.round(1)
         log["bands"] = "ok"
     except Exception as e:
@@ -84,7 +98,9 @@ def main() -> int:
         }
 
     out = {"issued_utc": T.isoformat(), "region": f"{a.region} ({REGIONS[a.region]})",
-           "model": "Forecaster v1 (LightGBM, residual on last observation) + 80% conformal band",
+           "model": "Forecaster v1 (LightGBM, residual on last observation)"
+                    + (" + Open-Meteo weather" if wx_live else " (no weather: source unavailable)")
+                    + " + 80% conformal band",
            "recommendations": recs, "run": log,
            "forecast": live[["ts_utc", "horizon_h", "ci_pred", "ci_p10", "ci_p90", "ci_neso", "price_p_kwh"]].to_dict("records")}
     d = ROOT / "forecast"
@@ -93,6 +109,32 @@ def main() -> int:
     (d / "latest.md").write_text(render_md(out))
     print(render_md(out))
     return 0
+
+
+def weather(start: datetime, T: datetime, log: dict):
+    """(training WeatherAsOf, live WeatherAsOf); either is None if its source failed."""
+    wx = OpenMeteoCollector()
+    train = live = None
+    try:  # point-in-time archive of past forecasts for the training window
+        rows = wx.previous_runs(start.date() - timedelta(days=1), T.date())
+        train = WeatherAsOf(rows)
+        log["sources"]["open_meteo_previous_runs"] = len(rows)
+    except Exception as e:
+        log["sources"]["open_meteo_previous_runs"] = f"failed: {str(e)[:120]}"
+    try:  # the live forecast, as published now
+        rows = wx.forecast(days=3)
+        live = WeatherAsOf(rows)
+        log["sources"]["open_meteo_forecast"] = len(rows)
+    except Exception as e:
+        log["sources"]["open_meteo_forecast"] = f"failed: {str(e)[:120]}"
+        try:  # same forecasts at fixed lead (day1/day2), still published before T
+            rows = wx.previous_runs(past_days=1, forecast_days=3)
+            live = WeatherAsOf(rows)
+            log["sources"]["open_meteo_forecast_fallback_previous_runs"] = len(rows)
+        except Exception as e2:
+            log["sources"]["open_meteo_forecast_fallback_previous_runs"] = f"failed: {str(e2)[:120]}"
+    log["weather"] = "on" if train and live else "off (v1 features only)"
+    return train, live
 
 
 def uk(ts: str) -> str:
@@ -111,7 +153,7 @@ def render_md(o: dict) -> str:
         bc = f"{uk(b['start_utc'])} to {end(b)} | {b['avg_ci']} | {b['avg_price']}" if b else "no prices yet | | "
         lines.append(f"| {k} | {uk(c['start_utc'])} to {end(c)} | {c['avg_ci']} | {bc} |")
     lines += ["", "## Next 24 hours", "",
-              "80% band: the actual should fall inside it about 4 times in 5 (backtest coverage 75%, see reports/).", "",
+              "80% band: the actual should fall inside it about 4 times in 5 (backtest coverage 76% with weather features, see reports/).", "",
               "| UK time | Our forecast | 80% band | NESO forecast | Agile p/kWh |", "|---|---|---|---|---|"]
     for r in o["forecast"]:
         p = "" if r["price_p_kwh"] is None or pd.isna(r["price_p_kwh"]) else r["price_p_kwh"]

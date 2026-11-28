@@ -1,0 +1,16 @@
+{
+ "slice": "issues 2026-10-28 to 2026-11-21 (exclusive), hours [0, 6, 12, 18] UTC; last 4 days scored",
+ "mae_tolerance": 0.05,
+ "with_weather": {
+  "mae": 12.284,
+  "mae_persistence_24h": 32.267,
+  "regret_4h": 3.656,
+  "n": 768
+ },
+ "no_weather": {
+  "mae": 13.686,
+  "mae_persistence_24h": 32.267,
+  "regret_4h": 8.312,
+  "n": 768
+ }
+}

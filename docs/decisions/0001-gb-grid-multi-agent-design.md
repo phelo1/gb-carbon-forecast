@@ -19,6 +19,10 @@ benchmark against.
 4. **Agents, each with one job:** per-source collectors, feature builder, forecaster,
    backtest/eval, recommender, and an orchestrator that runs them and isolates failures.
    A failing source degrades the run; it never kills it.
+   *Update 2026-11-28:* the orchestrator was never built as a separate component. What exists is a
+   sequential run script (`scripts/forecast_now.py`) that calls each step in a fixed order and wraps
+   optional sources so they degrade the run, plus GitHub Actions for scheduling. No dynamic routing,
+   retries across agents or run-report store; the run log is the `run` field of `forecast/latest.json`.
 5. **Collectors are stdlib-only** (urllib/json/csv) so they run anywhere, including GitHub Actions,
    with no install step. Modelling dependencies (pandas, LightGBM) are added only in the
    forecaster.
