@@ -23,6 +23,8 @@ VARIANTS = {
     "raw": ("LightGBM quantile (raw)", dict(conformal=False)),
     "cqr7": ("Conformal, 7-day calibration", dict(calib_days=7)),
     "cqr14": ("Conformal, 14-day calibration", dict(calib_days=14)),
+    "cqr3": ("Conformal, 3-day calibration", dict(calib_days=3)),
+    "cqr21": ("Conformal, 21-day calibration", dict(calib_days=21)),
 }
 
 
