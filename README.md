@@ -124,3 +124,6 @@ tests/                     unit tests + regression gate (tests/fixtures: fixed s
 ## License
 
 MIT
+
+
+**Adaptive bands (ADR-0007, 2026-11-29):** online offset update lifts 80% band coverage from 75.3% to 79.5% and improves interval score 102.3 to 99.5 (reports/adaptive-2026-11-29.md). Live wiring pending.
