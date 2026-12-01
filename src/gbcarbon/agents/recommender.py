@@ -19,7 +19,7 @@ def best_window(slots: list[dict], hours: float, w_carbon: float = 0.7, w_price:
         return [0.0 if hi == lo else (v - lo) / (hi - lo) for v in vals]
 
     c, p = norm("ci"), norm("price")
-    has_price = any(s.get("price") is not None for s in slots)
+    has_price = all(s.get("price") is not None for s in slots)  # partial price coverage: carbon only
     wc, wp = (w_carbon, w_price) if has_price else (1.0, 0.0)
     score = [wc * c[i] + wp * p[i] for i in range(len(slots))]
     best = min(range(len(slots) - n + 1), key=lambda i: sum(score[i:i + n]))

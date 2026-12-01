@@ -143,3 +143,25 @@ def test_weather_asof_plain_rows_are_flagged_not_point_in_time():
     from gbcarbon.features import WeatherAsOf
     wx = WeatherAsOf([{"ts_utc": "2026-11-10T12:00:00+00:00", "north_sea_offshore_wind_speed_100m": "40"}])
     assert not wx.point_in_time
+
+
+def test_adaptive_offset_widens_after_misses_and_is_point_in_time(tmp_path):
+    from gbcarbon.agents.adaptive import load_state, update_state, widen
+    assert load_state(tmp_path / "none.json") == {"delta": 0.0, "scored_through": None}
+    rows = [{"ts_utc": f"2026-11-0{1}T{h:02d}:00:00+00:00", "ci_p10": 100, "ci_p90": 120} for h in range(24)]
+    act = {r["ts_utc"]: 200.0 for r in rows}           # every slot misses
+    s = update_state({"delta": 0.0, "scored_through": None}, rows, act)
+    assert s["delta"] > 0 and s["scored_through"] == rows[-1]["ts_utc"]
+    again = update_state(s, rows, act)                  # already scored: no double count
+    assert again["delta"] == s["delta"]
+    act_ok = {r["ts_utc"]: 110.0 for r in rows}
+    shrunk = update_state({"delta": 20.0, "scored_through": None}, rows, act_ok)
+    assert shrunk["delta"] < 20.0
+    assert widen(10, 50, 20) == (0.0, 70)
+
+
+def test_best_window_partial_prices_does_not_crash():
+    from gbcarbon.agents.recommender import best_window
+    slots = [{"ts_utc": str(i), "ci": 100 - i, "price": 10.0 if i < 3 else None} for i in range(8)]
+    r = best_window(slots, 1.0, w_carbon=1.0, w_price=0.0)
+    assert r["avg_price"] is None and r["start_utc"] == "6"

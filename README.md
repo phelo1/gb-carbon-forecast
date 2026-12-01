@@ -59,6 +59,7 @@ Each agent is a Python module with one job and a plain input/output contract. Th
 | 3. Rolling-origin backtest agent | ✅ 63 test days; NESO head-to-head once ~60 days of snapshots exist |
 | 4. Live recommender with Octopus Agile prices | ✅ [`forecast/latest.md`](forecast/latest.md) |
 | 5. Scheduled runs (GitHub Actions) | ✅ NESO snapshots hourly; forecast published 04:30 and 16:30 UTC |
+| 6b. Adaptive offset live ([ADR-0008](docs/decisions/0008-persisted-adaptive-offset.md)): persisted in forecast/band_state.json, backtest coverage 79.5% | ✅ |
 | 6. Uncertainty bands (conformal P10-P90) | ✅ 75% coverage on an 80% target, vs 51% for raw quantiles ([ADR-0004](docs/decisions/0004-uncertainty-bands.md)) |
 | 7. Weather forecast features + ablation | ✅ point-in-time Open-Meteo forecasts cut MAE 6.9% and 4h regret 26% ([ADR-0005](docs/decisions/0005-weather-forecast-features.md)) |
 | CI regression gate | ✅ fixed backtest slice in `tests/`; fails if MAE regresses more than 5% |

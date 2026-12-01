@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from gbcarbon.agents.forecaster import (FEATURES, WEATHER_FEATURES, Forecaster,  # noqa: E402
                                         QuantileBands, prepare)
+from gbcarbon.agents.adaptive import load_state, update_state, widen  # noqa: E402
 from gbcarbon.agents.recommender import best_window  # noqa: E402
 from gbcarbon.collectors import (CarbonIntensityCollector, OctopusAgileCollector,  # noqa: E402
                                  OpenMeteoCollector, forecast_vintages)
@@ -70,8 +71,18 @@ def main() -> int:
     try:  # 80% band; optional, so a failure here never blocks the point forecast
         train["ts_utc"], train["issued_utc"] = pd.to_datetime(train["ts_utc"]), pd.to_datetime(train["issued_utc"])
         lo, hi = QuantileBands(calib_days=7, features=feats).fit(train).predict(live)
-        live["ci_p10"], live["ci_p90"] = lo.round(1), hi.round(1)
-        log["bands"] = "ok"
+        state_path = ROOT / "forecast" / "band_state.json"
+        state = load_state(state_path)
+        try:  # score the previously published bands against actuals that have arrived since
+            prev = json.loads((ROOT / "forecast" / "latest.json").read_text())["forecast"]
+            state = update_state(state, prev, {t.isoformat(): v for t, v in actuals.items()})
+        except Exception as e:
+            log["band_state_update"] = f"skipped: {str(e)[:100]}"
+        d = state["delta"]
+        pairs = [widen(float(a_), float(b_), d) for a_, b_ in zip(lo, hi)]
+        live["ci_p10"], live["ci_p90"] = [round(p_[0], 1) for p_ in pairs], [round(p_[1], 1) for p_ in pairs]
+        state_path.write_text(json.dumps(state, indent=1))
+        log["bands"] = f"ok (adaptive offset {d:+.1f} gCO2/kWh)"
     except Exception as e:
         live["ci_p10"] = live["ci_p90"] = None
         log["bands"] = f"failed: {str(e)[:120]}"
