@@ -1,5 +1,6 @@
 {
- "delta": 4.583333333333325,
- "scored_through": "2026-12-12T07:30:00+00:00",
- "n_scored": 0
+ "delta": 8.958333333333325,
+ "scored_through": "2026-12-13T07:30:00+00:00",
+ "n_scored": 24,
+ "last_miss_rate": 0.375
 }
