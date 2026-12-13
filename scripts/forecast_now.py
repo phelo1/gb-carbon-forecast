@@ -103,6 +103,9 @@ def main() -> int:
     priced = [s for s in slots if s["price"] is not None]
     recs = {}
     for h in [float(x) for x in a.loads.split(",")]:
+        if len(slots) < max(1, int(round(h * 2))):  # short forecast horizon: skip this load, do not crash the run
+            log.setdefault("skipped_loads", []).append(f"{h:g}h: only {len(slots)} slots")
+            continue
         recs[f"{h:g}h"] = {
             "cleanest": best_window(slots, h, w_carbon=1.0, w_price=0.0),
             "balanced": best_window(priced, h) if len(priced) >= h * 2 else None,

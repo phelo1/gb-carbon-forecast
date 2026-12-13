@@ -165,3 +165,10 @@ def test_best_window_partial_prices_does_not_crash():
     slots = [{"ts_utc": str(i), "ci": 100 - i, "price": 10.0 if i < 3 else None} for i in range(8)]
     r = best_window(slots, 1.0, w_carbon=1.0, w_price=0.0)
     assert r["avg_price"] is None and r["start_utc"] == "6"
+
+
+def test_best_window_short_horizon_raises_clean_error():
+    import pytest
+    from gbcarbon.agents.recommender import best_window
+    with pytest.raises(ValueError):
+        best_window([{"ts_utc": "t", "ci": 100, "price": None}] * 3, 4)
