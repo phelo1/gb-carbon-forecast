@@ -63,7 +63,14 @@ def main() -> int:
 
     issues = [start + timedelta(hours=h) for h in range(a.train_days * 24)]
     train = prepare(pd.DataFrame(build_asof_table(actuals, issues, wind, demand, weather=wx_train)))
-    T_obs = max(t for t in actuals if t <= T)  # actuals lag a little; issue from the last observed slot
+    T_obs = max(t for t in actuals if t <= T)
+    if T - T_obs > timedelta(hours=3):  # upstream actuals stalled: anchor on NESO's own estimate for the gap
+        for r in hist:
+            t = datetime.fromisoformat(r["ts_utc"])
+            if t > T_obs and t <= T and r.get("ci_forecast") is not None:
+                actuals[t] = float(r["ci_forecast"])
+        T_obs = max(t for t in actuals if t <= T)
+        log["actuals_stalled"] = "anchored on NESO forecast for the gap"  # actuals lag a little; issue from the last observed slot
     live = prepare(pd.DataFrame(build_asof_table(actuals, [T_obs], wind, demand, require_target=False,
                                                  weather=wx_live)))
     live = live[pd.to_datetime(live["ts_utc"]) > pd.Timestamp(T)]
