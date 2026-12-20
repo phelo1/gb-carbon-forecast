@@ -64,6 +64,9 @@ def main() -> int:
     issues = [start + timedelta(hours=h) for h in range(a.train_days * 24)]
     train = prepare(pd.DataFrame(build_asof_table(actuals, issues, wind, demand, weather=wx_train)))
     T_obs = max(t for t in actuals if t <= T)
+    if T - T_obs > timedelta(hours=12):  # upstream outage: keep the last published forecast instead of a broken one
+        print(f"Carbon Intensity API data stale since {T_obs.isoformat()}; not publishing a new forecast.")
+        return 0
     if T - T_obs > timedelta(hours=3):  # upstream actuals stalled: anchor on NESO's own estimate for the gap
         for r in hist:
             t = datetime.fromisoformat(r["ts_utc"])
