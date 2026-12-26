@@ -38,11 +38,16 @@ class Forecaster:
 
     def fit(self, df: pd.DataFrame) -> "Forecaster":
         df = df.dropna(subset=["ci_last_obs", "y_ci"])
-        self.model.fit(df[self.features], df["y_ci"] - df["ci_last_obs"])
+        self.model.fit(_num(df[self.features]), df["y_ci"] - df["ci_last_obs"])
         return self
 
     def predict(self, df: pd.DataFrame):
-        return df["ci_last_obs"].to_numpy() + self.model.predict(df[self.features])
+        return df["ci_last_obs"].to_numpy() + self.model.predict(_num(df[self.features]))
+
+
+def _num(X: pd.DataFrame) -> pd.DataFrame:
+    """Coerce to float: a lag column that is all-None in a live frame arrives as object dtype."""
+    return X.apply(pd.to_numeric, errors="coerce").astype(float)
 
 
 class QuantileBands:
@@ -71,7 +76,7 @@ class QuantileBands:
 
     def _raw(self, df: pd.DataFrame):
         base = df["ci_last_obs"].to_numpy()
-        return base + self.m_lo.predict(df[self.features]), base + self.m_hi.predict(df[self.features])
+        return base + self.m_lo.predict(_num(df[self.features])), base + self.m_hi.predict(_num(df[self.features]))
 
     def _bucket(self, h):
         import numpy as np
@@ -89,8 +94,8 @@ class QuantileBands:
         else:
             fit_df, cal = df, df.iloc[:0]
         r = fit_df["y_ci"] - fit_df["ci_last_obs"]
-        self.m_lo = self._model(self.lo).fit(fit_df[self.features], r)
-        self.m_hi = self._model(self.hi).fit(fit_df[self.features], r)
+        self.m_lo = self._model(self.lo).fit(_num(fit_df[self.features]), r)
+        self.m_hi = self._model(self.hi).fit(_num(fit_df[self.features]), r)
         self.widen = {}
         if len(cal):
             lo, hi = self._raw(cal)

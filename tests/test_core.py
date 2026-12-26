@@ -172,3 +172,16 @@ def test_best_window_short_horizon_raises_clean_error():
     from gbcarbon.agents.recommender import best_window
     with pytest.raises(ValueError):
         best_window([{"ts_utc": "t", "ci": 100, "price": None}] * 3, 4)
+
+
+def test_predict_tolerates_object_dtype_lag():
+    import numpy as np, pandas as pd
+    from gbcarbon.agents.forecaster import Forecaster
+    rng = np.random.default_rng(0)
+    n = 400
+    df = pd.DataFrame({"horizon_h": rng.integers(1, 48, n), "ci_last_obs": 150.0, "ci_lag_24h": 150.0,
+                       "ci_lag_168h": 150.0, "y_ci": 150 + rng.normal(0, 5, n)})
+    f = Forecaster(["horizon_h", "ci_last_obs", "ci_lag_24h", "ci_lag_168h"]).fit(df)
+    live = df.iloc[:5].copy()
+    live["ci_lag_168h"] = pd.Series([None] * 5, dtype=object)
+    assert len(f.predict(live)) == 5
