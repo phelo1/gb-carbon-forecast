@@ -1,48 +1,48 @@
 {
- "issued_utc": "2026-12-31T22:00:00+00:00",
+ "issued_utc": "2027-01-01T13:00:00+00:00",
  "region": "C (London)",
  "model": "Forecaster v1 (LightGBM, residual on last observation) + Open-Meteo weather + 80% conformal band",
  "recommendations": {
   "2h": {
    "cleanest": {
-    "start_utc": "2026-12-31T23:00:00+00:00",
-    "end_slot_utc": "2027-01-01T00:30:00+00:00",
-    "avg_ci": 49.6,
-    "avg_price": 23.56
+    "start_utc": "2027-01-02T01:00:00+00:00",
+    "end_slot_utc": "2027-01-02T02:30:00+00:00",
+    "avg_ci": 92.8,
+    "avg_price": null
    },
    "balanced": {
-    "start_utc": "2026-12-31T22:30:00+00:00",
-    "end_slot_utc": "2027-01-01T00:00:00+00:00",
-    "avg_ci": 49.8,
-    "avg_price": 21.34
+    "start_utc": "2027-01-01T21:00:00+00:00",
+    "end_slot_utc": "2027-01-01T22:30:00+00:00",
+    "avg_ci": 101.7,
+    "avg_price": 20.58
    }
   },
   "4h": {
    "cleanest": {
-    "start_utc": "2026-12-31T22:30:00+00:00",
-    "end_slot_utc": "2027-01-01T02:00:00+00:00",
-    "avg_ci": 50.7,
-    "avg_price": 23.16
+    "start_utc": "2027-01-01T23:30:00+00:00",
+    "end_slot_utc": "2027-01-02T03:00:00+00:00",
+    "avg_ci": 94.3,
+    "avg_price": null
    },
    "balanced": {
-    "start_utc": "2026-12-31T22:30:00+00:00",
-    "end_slot_utc": "2027-01-01T02:00:00+00:00",
-    "avg_ci": 50.7,
-    "avg_price": 23.16
+    "start_utc": "2027-01-01T19:00:00+00:00",
+    "end_slot_utc": "2027-01-01T22:30:00+00:00",
+    "avg_ci": 119.3,
+    "avg_price": 21.66
    }
   },
   "8h": {
    "cleanest": {
-    "start_utc": "2026-12-31T22:30:00+00:00",
-    "end_slot_utc": "2027-01-01T06:00:00+00:00",
-    "avg_ci": 61.6,
-    "avg_price": 22.86
+    "start_utc": "2027-01-01T21:30:00+00:00",
+    "end_slot_utc": "2027-01-02T05:00:00+00:00",
+    "avg_ci": 97.4,
+    "avg_price": null
    },
    "balanced": {
-    "start_utc": "2026-12-31T22:30:00+00:00",
-    "end_slot_utc": "2027-01-01T06:00:00+00:00",
-    "avg_ci": 61.6,
-    "avg_price": 22.86
+    "start_utc": "2027-01-01T15:00:00+00:00",
+    "end_slot_utc": "2027-01-01T22:30:00+00:00",
+    "avg_ci": 138.3,
+    "avg_price": 28.52
    }
   }
  },
@@ -50,428 +50,428 @@
   "sources": {
    "carbon_intensity": 2382,
    "elexon_windfor": 27448,
-   "elexon_ndf": 154432,
+   "elexon_ndf": 155558,
    "open_meteo_previous_runs": 1128,
    "open_meteo_forecast": 72,
-   "octopus_agile": 50
+   "octopus_agile": 20
   },
   "weather": "on",
-  "bands": "ok (adaptive offset -2.5 gCO2/kWh)"
+  "bands": "ok (adaptive offset -8.3 gCO2/kWh)"
  },
  "forecast": [
   {
-   "ts_utc": "2026-12-31T22:30:00+00:00",
-   "horizon_h": 1.5,
-   "ci_pred": 50.0,
-   "ci_p10": 40.7,
-   "ci_p90": 73.8,
-   "ci_neso": 60,
-   "price_p_kwh": 17.79
-  },
-  {
-   "ts_utc": "2026-12-31T23:00:00+00:00",
-   "horizon_h": 2.0,
-   "ci_pred": 49.3,
-   "ci_p10": 40.6,
-   "ci_p90": 75.1,
-   "ci_neso": 53,
-   "price_p_kwh": 22.66
-  },
-  {
-   "ts_utc": "2026-12-31T23:30:00+00:00",
-   "horizon_h": 2.5,
-   "ci_pred": 48.7,
-   "ci_p10": 38.8,
-   "ci_p90": 75.8,
-   "ci_neso": 58,
-   "price_p_kwh": 22.66
-  },
-  {
-   "ts_utc": "2027-01-01T00:00:00+00:00",
-   "horizon_h": 3.0,
-   "ci_pred": 51.0,
-   "ci_p10": 40.1,
-   "ci_p90": 71.1,
-   "ci_neso": 66,
-   "price_p_kwh": 22.27
-  },
-  {
-   "ts_utc": "2027-01-01T00:30:00+00:00",
-   "horizon_h": 3.5,
-   "ci_pred": 49.6,
-   "ci_p10": 38.7,
-   "ci_p90": 74.7,
-   "ci_neso": 67,
-   "price_p_kwh": 26.66
-  },
-  {
-   "ts_utc": "2027-01-01T01:00:00+00:00",
-   "horizon_h": 4.0,
-   "ci_pred": 49.8,
-   "ci_p10": 38.8,
-   "ci_p90": 75.3,
-   "ci_neso": 71,
-   "price_p_kwh": 24.57
-  },
-  {
-   "ts_utc": "2027-01-01T01:30:00+00:00",
-   "horizon_h": 4.5,
-   "ci_pred": 50.4,
-   "ci_p10": 38.5,
-   "ci_p90": 75.6,
-   "ci_neso": 86,
-   "price_p_kwh": 24.38
-  },
-  {
-   "ts_utc": "2027-01-01T02:00:00+00:00",
-   "horizon_h": 5.0,
-   "ci_pred": 57.0,
-   "ci_p10": 44.7,
-   "ci_p90": 76.4,
-   "ci_neso": 88,
-   "price_p_kwh": 24.27
-  },
-  {
-   "ts_utc": "2027-01-01T02:30:00+00:00",
-   "horizon_h": 5.5,
-   "ci_pred": 56.9,
-   "ci_p10": 44.1,
-   "ci_p90": 78.5,
-   "ci_neso": 89,
-   "price_p_kwh": 24.66
-  },
-  {
-   "ts_utc": "2027-01-01T03:00:00+00:00",
-   "horizon_h": 6.0,
-   "ci_pred": 58.8,
-   "ci_p10": 47.9,
-   "ci_p90": 77.7,
-   "ci_neso": 93,
-   "price_p_kwh": 23.32
-  },
-  {
-   "ts_utc": "2027-01-01T03:30:00+00:00",
-   "horizon_h": 6.5,
-   "ci_pred": 59.5,
-   "ci_p10": 45.6,
-   "ci_p90": 79.7,
-   "ci_neso": 98,
-   "price_p_kwh": 22.8
-  },
-  {
-   "ts_utc": "2027-01-01T04:00:00+00:00",
-   "horizon_h": 7.0,
-   "ci_pred": 69.3,
-   "ci_p10": 51.7,
-   "ci_p90": 92.1,
-   "ci_neso": 105,
-   "price_p_kwh": 23.19
-  },
-  {
-   "ts_utc": "2027-01-01T04:30:00+00:00",
-   "horizon_h": 7.5,
-   "ci_pred": 67.6,
-   "ci_p10": 53.7,
-   "ci_p90": 98.6,
-   "ci_neso": 116,
-   "price_p_kwh": 22.06
-  },
-  {
-   "ts_utc": "2027-01-01T05:00:00+00:00",
-   "horizon_h": 8.0,
-   "ci_pred": 78.3,
-   "ci_p10": 56.5,
-   "ci_p90": 116.5,
-   "ci_neso": 125,
-   "price_p_kwh": 21.66
-  },
-  {
-   "ts_utc": "2027-01-01T05:30:00+00:00",
-   "horizon_h": 8.5,
-   "ci_pred": 81.9,
-   "ci_p10": 60.0,
-   "ci_p90": 127.6,
-   "ci_neso": 139,
-   "price_p_kwh": 21.62
-  },
-  {
-   "ts_utc": "2027-01-01T06:00:00+00:00",
-   "horizon_h": 9.0,
-   "ci_pred": 107.6,
-   "ci_p10": 69.8,
-   "ci_p90": 146.1,
-   "ci_neso": 146,
-   "price_p_kwh": 21.13
-  },
-  {
-   "ts_utc": "2027-01-01T06:30:00+00:00",
-   "horizon_h": 9.5,
-   "ci_pred": 109.7,
-   "ci_p10": 74.4,
-   "ci_p90": 146.9,
-   "ci_neso": 164,
-   "price_p_kwh": 22.8
-  },
-  {
-   "ts_utc": "2027-01-01T07:00:00+00:00",
-   "horizon_h": 10.0,
-   "ci_pred": 124.4,
-   "ci_p10": 86.0,
-   "ci_p90": 165.6,
-   "ci_neso": 174,
-   "price_p_kwh": 21.9
-  },
-  {
-   "ts_utc": "2027-01-01T07:30:00+00:00",
-   "horizon_h": 10.5,
-   "ci_pred": 122.3,
-   "ci_p10": 88.8,
-   "ci_p90": 161.8,
-   "ci_neso": 177,
-   "price_p_kwh": 22.86
-  },
-  {
-   "ts_utc": "2027-01-01T08:00:00+00:00",
-   "horizon_h": 11.0,
-   "ci_pred": 131.8,
-   "ci_p10": 93.7,
-   "ci_p90": 166.5,
-   "ci_neso": 180,
-   "price_p_kwh": 23.38
-  },
-  {
-   "ts_utc": "2027-01-01T08:30:00+00:00",
-   "horizon_h": 11.5,
-   "ci_pred": 132.5,
-   "ci_p10": 93.1,
-   "ci_p90": 170.1,
-   "ci_neso": 185,
-   "price_p_kwh": 23.66
-  },
-  {
-   "ts_utc": "2027-01-01T09:00:00+00:00",
-   "horizon_h": 12.0,
-   "ci_pred": 135.5,
-   "ci_p10": 96.1,
-   "ci_p90": 169.7,
-   "ci_neso": 185,
-   "price_p_kwh": 21.12
-  },
-  {
-   "ts_utc": "2027-01-01T09:30:00+00:00",
-   "horizon_h": 12.5,
-   "ci_pred": 138.5,
-   "ci_p10": 96.1,
-   "ci_p90": 165.1,
-   "ci_neso": 183,
-   "price_p_kwh": 25.39
-  },
-  {
-   "ts_utc": "2027-01-01T10:00:00+00:00",
-   "horizon_h": 13.0,
-   "ci_pred": 138.8,
-   "ci_p10": 93.4,
-   "ci_p90": 166.3,
-   "ci_neso": 184,
-   "price_p_kwh": 25.38
-  },
-  {
-   "ts_utc": "2027-01-01T10:30:00+00:00",
-   "horizon_h": 13.5,
-   "ci_pred": 138.8,
-   "ci_p10": 90.9,
-   "ci_p90": 170.6,
-   "ci_neso": 183,
-   "price_p_kwh": 25.18
-  },
-  {
-   "ts_utc": "2027-01-01T11:00:00+00:00",
-   "horizon_h": 14.0,
-   "ci_pred": 138.1,
-   "ci_p10": 82.6,
-   "ci_p90": 164.4,
-   "ci_neso": 183,
-   "price_p_kwh": 27.06
-  },
-  {
-   "ts_utc": "2027-01-01T11:30:00+00:00",
-   "horizon_h": 14.5,
-   "ci_pred": 139.8,
-   "ci_p10": 82.9,
-   "ci_p90": 169.6,
-   "ci_neso": 182,
-   "price_p_kwh": 26.58
-  },
-  {
-   "ts_utc": "2027-01-01T12:00:00+00:00",
-   "horizon_h": 15.0,
-   "ci_pred": 133.7,
-   "ci_p10": 87.6,
-   "ci_p90": 163.1,
-   "ci_neso": 181,
-   "price_p_kwh": 27.58
-  },
-  {
-   "ts_utc": "2027-01-01T12:30:00+00:00",
-   "horizon_h": 15.5,
-   "ci_pred": 137.2,
-   "ci_p10": 87.8,
-   "ci_p90": 163.2,
-   "ci_neso": 179,
-   "price_p_kwh": 27.58
-  },
-  {
-   "ts_utc": "2027-01-01T13:00:00+00:00",
-   "horizon_h": 16.0,
-   "ci_pred": 139.2,
-   "ci_p10": 91.4,
-   "ci_p90": 164.4,
-   "ci_neso": 175,
-   "price_p_kwh": 27.29
-  },
-  {
    "ts_utc": "2027-01-01T13:30:00+00:00",
-   "horizon_h": 16.5,
-   "ci_pred": 140.7,
-   "ci_p10": 92.9,
-   "ci_p90": 164.9,
-   "ci_neso": 172,
+   "horizon_h": 1.5,
+   "ci_pred": 137.3,
+   "ci_p10": 146.5,
+   "ci_p90": 175.7,
+   "ci_neso": 118,
    "price_p_kwh": 26.62
   },
   {
    "ts_utc": "2027-01-01T14:00:00+00:00",
-   "horizon_h": 17.0,
-   "ci_pred": 136.6,
-   "ci_p10": 99.4,
-   "ci_p90": 166.2,
-   "ci_neso": 161,
+   "horizon_h": 2.0,
+   "ci_pred": 138.4,
+   "ci_p10": 158.9,
+   "ci_p90": 173.9,
+   "ci_neso": 113,
    "price_p_kwh": 23.86
   },
   {
    "ts_utc": "2027-01-01T14:30:00+00:00",
-   "horizon_h": 17.5,
-   "ci_pred": 135.2,
-   "ci_p10": 101.6,
-   "ci_p90": 167.3,
-   "ci_neso": 150,
+   "horizon_h": 2.5,
+   "ci_pred": 138.8,
+   "ci_p10": 161.3,
+   "ci_p90": 176.5,
+   "ci_neso": 112,
    "price_p_kwh": 22.26
   },
   {
    "ts_utc": "2027-01-01T15:00:00+00:00",
-   "horizon_h": 18.0,
-   "ci_pred": 130.4,
-   "ci_p10": 104.9,
-   "ci_p90": 161.8,
-   "ci_neso": 142,
+   "horizon_h": 3.0,
+   "ci_pred": 142.8,
+   "ci_p10": 164.5,
+   "ci_p90": 174.0,
+   "ci_neso": 107,
    "price_p_kwh": 23.04
   },
   {
    "ts_utc": "2027-01-01T15:30:00+00:00",
-   "horizon_h": 18.5,
-   "ci_pred": 130.9,
-   "ci_p10": 107.2,
-   "ci_p90": 163.3,
-   "ci_neso": 124,
+   "horizon_h": 3.5,
+   "ci_pred": 151.1,
+   "ci_p10": 166.5,
+   "ci_p90": 173.3,
+   "ci_neso": 106,
    "price_p_kwh": 25.62
   },
   {
    "ts_utc": "2027-01-01T16:00:00+00:00",
-   "horizon_h": 19.0,
-   "ci_pred": 133.6,
-   "ci_p10": 110.6,
-   "ci_p90": 159.5,
-   "ci_neso": 116,
+   "horizon_h": 4.0,
+   "ci_pred": 156.4,
+   "ci_p10": 165.7,
+   "ci_p90": 170.5,
+   "ci_neso": 106,
    "price_p_kwh": 38.76
   },
   {
    "ts_utc": "2027-01-01T16:30:00+00:00",
-   "horizon_h": 19.5,
-   "ci_pred": 134.8,
-   "ci_p10": 114.7,
-   "ci_p90": 160.4,
-   "ci_neso": 109,
+   "horizon_h": 4.5,
+   "ci_pred": 167.1,
+   "ci_p10": 167.2,
+   "ci_p90": 180.0,
+   "ci_neso": 105,
    "price_p_kwh": 40.12
   },
   {
    "ts_utc": "2027-01-01T17:00:00+00:00",
-   "horizon_h": 20.0,
-   "ci_pred": 131.6,
-   "ci_p10": 108.5,
-   "ci_p90": 157.3,
-   "ci_neso": 105,
+   "horizon_h": 5.0,
+   "ci_pred": 165.2,
+   "ci_p10": 163.6,
+   "ci_p90": 174.5,
+   "ci_neso": 101,
    "price_p_kwh": 40.55
   },
   {
    "ts_utc": "2027-01-01T17:30:00+00:00",
-   "horizon_h": 20.5,
-   "ci_pred": 131.5,
-   "ci_p10": 107.7,
-   "ci_p90": 156.4,
-   "ci_neso": 103,
+   "horizon_h": 5.5,
+   "ci_pred": 162.2,
+   "ci_p10": 161.3,
+   "ci_p90": 172.7,
+   "ci_neso": 101,
    "price_p_kwh": 39.66
   },
   {
    "ts_utc": "2027-01-01T18:00:00+00:00",
-   "horizon_h": 21.0,
-   "ci_pred": 120.8,
-   "ci_p10": 103.3,
-   "ci_p90": 153.2,
-   "ci_neso": 105,
+   "horizon_h": 6.0,
+   "ci_pred": 158.6,
+   "ci_p10": 156.6,
+   "ci_p90": 173.0,
+   "ci_neso": 103,
    "price_p_kwh": 38.73
   },
   {
    "ts_utc": "2027-01-01T18:30:00+00:00",
-   "horizon_h": 21.5,
-   "ci_pred": 114.7,
-   "ci_p10": 97.1,
-   "ci_p90": 145.0,
+   "horizon_h": 6.5,
+   "ci_pred": 155.1,
+   "ci_p10": 153.7,
+   "ci_p90": 168.3,
    "ci_neso": 104,
    "price_p_kwh": 36.49
   },
   {
    "ts_utc": "2027-01-01T19:00:00+00:00",
-   "horizon_h": 22.0,
-   "ci_pred": 99.2,
-   "ci_p10": 89.2,
-   "ci_p90": 138.2,
-   "ci_neso": 103,
+   "horizon_h": 7.0,
+   "ci_pred": 151.3,
+   "ci_p10": 146.3,
+   "ci_p90": 164.9,
+   "ci_neso": 100,
    "price_p_kwh": 25.15
   },
   {
    "ts_utc": "2027-01-01T19:30:00+00:00",
-   "horizon_h": 22.5,
-   "ci_pred": 97.2,
-   "ci_p10": 85.3,
-   "ci_p90": 134.0,
-   "ci_neso": 102,
+   "horizon_h": 7.5,
+   "ci_pred": 146.0,
+   "ci_p10": 138.4,
+   "ci_p90": 162.7,
+   "ci_neso": 101,
    "price_p_kwh": 24.59
   },
   {
    "ts_utc": "2027-01-01T20:00:00+00:00",
-   "horizon_h": 23.0,
-   "ci_pred": 77.6,
-   "ci_p10": 69.4,
-   "ci_p90": 121.4,
-   "ci_neso": 102,
+   "horizon_h": 8.0,
+   "ci_pred": 127.5,
+   "ci_p10": 132.0,
+   "ci_p90": 158.9,
+   "ci_neso": 101,
    "price_p_kwh": 22.56
   },
   {
    "ts_utc": "2027-01-01T20:30:00+00:00",
-   "horizon_h": 23.5,
-   "ci_pred": 68.4,
-   "ci_p10": 63.3,
-   "ci_p90": 117.4,
-   "ci_neso": 103,
+   "horizon_h": 8.5,
+   "ci_pred": 123.1,
+   "ci_p10": 126.4,
+   "ci_p90": 156.2,
+   "ci_neso": 102,
    "price_p_kwh": 18.66
   },
   {
    "ts_utc": "2027-01-01T21:00:00+00:00",
-   "horizon_h": 24.0,
-   "ci_pred": 67.5,
-   "ci_p10": 56.7,
-   "ci_p90": 105.9,
+   "horizon_h": 9.0,
+   "ci_pred": 104.8,
+   "ci_p10": 110.7,
+   "ci_p90": 151.2,
    "ci_neso": 101,
    "price_p_kwh": 22.5
+  },
+  {
+   "ts_utc": "2027-01-01T21:30:00+00:00",
+   "horizon_h": 9.5,
+   "ci_pred": 100.9,
+   "ci_p10": 112.0,
+   "ci_p90": 151.0,
+   "ci_neso": 98,
+   "price_p_kwh": 20.5
+  },
+  {
+   "ts_utc": "2027-01-01T22:00:00+00:00",
+   "horizon_h": 10.0,
+   "ci_pred": 102.4,
+   "ci_p10": 110.0,
+   "ci_p90": 150.8,
+   "ci_neso": 97,
+   "price_p_kwh": 20.66
+  },
+  {
+   "ts_utc": "2027-01-01T22:30:00+00:00",
+   "horizon_h": 10.5,
+   "ci_pred": 98.6,
+   "ci_p10": 113.7,
+   "ci_p90": 144.3,
+   "ci_neso": 97,
+   "price_p_kwh": 18.66
+  },
+  {
+   "ts_utc": "2027-01-01T23:00:00+00:00",
+   "horizon_h": 11.0,
+   "ci_pred": 96.4,
+   "ci_p10": 107.5,
+   "ci_p90": 142.3,
+   "ci_neso": 98,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-01T23:30:00+00:00",
+   "horizon_h": 11.5,
+   "ci_pred": 96.1,
+   "ci_p10": 107.7,
+   "ci_p90": 138.7,
+   "ci_neso": 95,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T00:00:00+00:00",
+   "horizon_h": 12.0,
+   "ci_pred": 93.1,
+   "ci_p10": 102.2,
+   "ci_p90": 140.4,
+   "ci_neso": 95,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T00:30:00+00:00",
+   "horizon_h": 12.5,
+   "ci_pred": 98.1,
+   "ci_p10": 102.9,
+   "ci_p90": 140.8,
+   "ci_neso": 96,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T01:00:00+00:00",
+   "horizon_h": 13.0,
+   "ci_pred": 90.8,
+   "ci_p10": 101.2,
+   "ci_p90": 139.3,
+   "ci_neso": 97,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T01:30:00+00:00",
+   "horizon_h": 13.5,
+   "ci_pred": 91.4,
+   "ci_p10": 100.9,
+   "ci_p90": 138.5,
+   "ci_neso": 97,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T02:00:00+00:00",
+   "horizon_h": 14.0,
+   "ci_pred": 93.8,
+   "ci_p10": 102.0,
+   "ci_p90": 135.8,
+   "ci_neso": 99,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T02:30:00+00:00",
+   "horizon_h": 14.5,
+   "ci_pred": 95.0,
+   "ci_p10": 101.4,
+   "ci_p90": 133.3,
+   "ci_neso": 98,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T03:00:00+00:00",
+   "horizon_h": 15.0,
+   "ci_pred": 95.9,
+   "ci_p10": 97.2,
+   "ci_p90": 132.7,
+   "ci_neso": 97,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T03:30:00+00:00",
+   "horizon_h": 15.5,
+   "ci_pred": 98.7,
+   "ci_p10": 96.4,
+   "ci_p90": 135.3,
+   "ci_neso": 100,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T04:00:00+00:00",
+   "horizon_h": 16.0,
+   "ci_pred": 103.2,
+   "ci_p10": 103.9,
+   "ci_p90": 134.2,
+   "ci_neso": 100,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T04:30:00+00:00",
+   "horizon_h": 16.5,
+   "ci_pred": 101.5,
+   "ci_p10": 103.1,
+   "ci_p90": 137.9,
+   "ci_neso": 98,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T05:00:00+00:00",
+   "horizon_h": 17.0,
+   "ci_pred": 102.4,
+   "ci_p10": 102.5,
+   "ci_p90": 134.8,
+   "ci_neso": 97,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T05:30:00+00:00",
+   "horizon_h": 17.5,
+   "ci_pred": 104.5,
+   "ci_p10": 105.5,
+   "ci_p90": 140.4,
+   "ci_neso": 96,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T06:00:00+00:00",
+   "horizon_h": 18.0,
+   "ci_pred": 104.7,
+   "ci_p10": 106.9,
+   "ci_p90": 143.7,
+   "ci_neso": 97,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T06:30:00+00:00",
+   "horizon_h": 18.5,
+   "ci_pred": 109.4,
+   "ci_p10": 108.1,
+   "ci_p90": 151.2,
+   "ci_neso": 99,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T07:00:00+00:00",
+   "horizon_h": 19.0,
+   "ci_pred": 115.5,
+   "ci_p10": 108.6,
+   "ci_p90": 147.1,
+   "ci_neso": 98,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T07:30:00+00:00",
+   "horizon_h": 19.5,
+   "ci_pred": 136.8,
+   "ci_p10": 113.4,
+   "ci_p90": 150.3,
+   "ci_neso": 101,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T08:00:00+00:00",
+   "horizon_h": 20.0,
+   "ci_pred": 140.1,
+   "ci_p10": 109.3,
+   "ci_p90": 148.6,
+   "ci_neso": 102,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T08:30:00+00:00",
+   "horizon_h": 20.5,
+   "ci_pred": 139.5,
+   "ci_p10": 110.8,
+   "ci_p90": 152.6,
+   "ci_neso": 107,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T09:00:00+00:00",
+   "horizon_h": 21.0,
+   "ci_pred": 139.4,
+   "ci_p10": 112.6,
+   "ci_p90": 155.3,
+   "ci_neso": 128,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T09:30:00+00:00",
+   "horizon_h": 21.5,
+   "ci_pred": 140.5,
+   "ci_p10": 114.1,
+   "ci_p90": 155.6,
+   "ci_neso": 129,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T10:00:00+00:00",
+   "horizon_h": 22.0,
+   "ci_pred": 138.0,
+   "ci_p10": 121.7,
+   "ci_p90": 152.5,
+   "ci_neso": 130,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T10:30:00+00:00",
+   "horizon_h": 22.5,
+   "ci_pred": 136.7,
+   "ci_p10": 120.0,
+   "ci_p90": 152.1,
+   "ci_neso": 128,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T11:00:00+00:00",
+   "horizon_h": 23.0,
+   "ci_pred": 132.0,
+   "ci_p10": 119.3,
+   "ci_p90": 152.7,
+   "ci_neso": 122,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T11:30:00+00:00",
+   "horizon_h": 23.5,
+   "ci_pred": 132.4,
+   "ci_p10": 119.1,
+   "ci_p90": 152.7,
+   "ci_neso": 111,
+   "price_p_kwh": NaN
+  },
+  {
+   "ts_utc": "2027-01-02T12:00:00+00:00",
+   "horizon_h": 24.0,
+   "ci_pred": 134.2,
+   "ci_p10": 117.2,
+   "ci_p90": 152.6,
+   "ci_neso": 110,
+   "price_p_kwh": NaN
   }
  ]
 }
